@@ -16,18 +16,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Install dependencies & Add Android platform
         run: |
           npm install
-          npx cap add android || true
+          npm run android:add || npx cap add android
           npx cap sync android
 
       - name: Build Debug APK
