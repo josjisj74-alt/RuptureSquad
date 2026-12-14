@@ -71,14 +71,34 @@ input, textarea { background:#0d0919; border:2px solid var(--line); padding:6px 
 @keyframes ready { 50% { background:var(--raise); box-shadow:0 0 10px var(--c); } }
 .meter { display:block; width:100%; height:6px; background:#000; }
 .meter i { display:block; height:3px; } .meter .hp { background:#5ee06a; } .meter .mp { background:#4db4ff; }
-nav { flex:1; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; }
-nav .btn { min-height:44px; padding:2px; white-space:normal; line-height:1.1; }
+nav { flex:1; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:4px; }
+nav .btn { min-height:30px; padding:2px; white-space:normal; line-height:1.1; }
 
 .elem { display:inline-block; padding:0 4px; border:1px solid var(--e); color:var(--e); font-size:14px; line-height:1.1; }
 .chart { border:2px solid var(--line); background:#0d0919; padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
 .dot { position:absolute; top:2px; left:2px; width:7px; height:7px; background:var(--e); border:1px solid #000; }
 .dev { border:2px dashed var(--gold); padding:8px; display:flex; flex-direction:column; gap:8px; }
 select { background:#0d0919; border:2px solid var(--line); padding:5px; font:inherit; color:inherit; max-width:100%; }
+
+#popup { display:flex; flex-direction:row; justify-content:center; align-items:center; gap:16px; top:20%; }
+#popup > div { display:flex; flex-direction:column; min-width:0; }
+#popup.show { animation:cutin 1.2s ease-out forwards; }
+@keyframes cutin { 0% { opacity:0; transform:translateX(-100%); } 14% { opacity:1; transform:translateX(0); } 85% { opacity:1; transform:translateX(0); } 100% { opacity:0; transform:translateX(60%); } }
+#banner { top:24%; width:100%; max-width:100%; border-width:3px 0; }
+#banner strong { font-size:30px; color:var(--gold); } #banner.lose strong { color:var(--hot); }
+#warning { position:absolute; left:0; right:0; top:42%; text-align:center; font:700 18px 'Silkscreen', monospace; background:repeating-linear-gradient(45deg, #a0102a 0 14px, #5a0014 14px 28px); border-block:3px solid #ff3d55; padding:8px; opacity:0; pointer-events:none; }
+#warning.show { animation:siren 1.6s steps(8) forwards; }
+@keyframes siren { 0%,100% { opacity:0; } 10%,35%,60%,85% { opacity:1; } 22%,47%,72% { opacity:.45; } }
+#reveal { position:fixed; inset:0; z-index:12; display:flex; align-items:center; justify-content:center; background:rgba(5,3,14,.93); overflow:hidden; text-align:center; }
+#reveal .core { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px; animation:pop .5s .35s backwards; }
+#reveal strong { font:700 34px 'Silkscreen', monospace; color:var(--c); text-shadow:3px 3px 0 #000; }
+#reveal .beam { position:absolute; width:60vmin; height:60vmin; border-radius:50%; border:10px double var(--c); box-shadow:0 0 60px var(--c), inset 0 0 60px var(--c); animation:portal 1.2s ease-out both; opacity:.6; }
+#reveal.divine .beam { width:46vw; height:130vh; border-radius:0; border:0; background:linear-gradient(90deg, transparent, #ffd23f 30%, #fff 50%, #ffd23f 70%, transparent); }
+@keyframes portal { from { transform:scale(0) rotate(-200deg); } }
+.passive b { color:var(--gold); }
+.bonds p { color:var(--mute); } .bonds p.on { color:#7dff9b; }
+input[type=range] { width:180px; }
+input#redeem, input#slipIn { width:auto; flex:1; min-width:0; }
 
 /* panels */
 #modal, #confirm { position:fixed; inset:0; z-index:5; background:rgba(5,3,12,.75); display:flex; align-items:center; justify-content:center; padding:8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
@@ -139,7 +159,7 @@ textarea { resize:vertical; font:11px monospace; }
 }
 @media (max-height:420px) {
   body { font-size:16px; } #topbar { padding-block:2px 3px; } #bottombar { padding-block:3px 6px; }
-  nav .btn { min-height:40px; } #toast { bottom:66px; }
+  nav .btn { min-height:30px; } #toast { bottom:66px; }
   .detail .portrait { min-height:0; } .detail .portrait canvas { width:76px !important; }
 }
 @media (prefers-reduced-motion:reduce) { #popup.show { animation:none; opacity:1; } .reveal .card, .ulti.ready { animation:none; } }

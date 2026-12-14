@@ -30,7 +30,7 @@ RS.battle = (() => {
   const status = () => ({ stun: 0, slow: 0, broken: 0, burn: 0, poison: 0, burnDmg: 0, poisonDmg: 0, tick: 0.5, anim: 0, flash: 0, shield: 0 });
   function makeAlly(save, id) {
     const s = RS.game.heroStats(save, id), def = D().HEROES[id];
-    return { side: 'ally', id, role: def.role, element: def.element, hp: s.hp, maxHp: s.hp, atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.mana,
+    return { side: 'ally', id, role: def.role, element: def.element, hp: s.hp, maxHp: s.hp, atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.manaMult, mods: s.mods, tickT: 1, mendT: 3,
       ranged: def.ranged, stunImmune: !!def.passive.stunImmune, cd: rand(0.2, 0.9), mana: 0, buffs: {}, wantUlt: false, casting: false, ...status() };
   }
   function makeEnemy(kind, hpMul, atkMul, defMul, boss) {
@@ -51,12 +51,12 @@ RS.battle = (() => {
     const prev = st && st.save === save && st.mode === 'story' && cfg.mode === 'story' ? st.allies : [];
     // Tanks always take the front slot.
     const order = [...save.squad].sort((a, b) => (D().HEROES[b].role === 'Tank') - (D().HEROES[a].role === 'Tank'));
-    st = { save, mode: cfg.mode, diff: cfg.diff || 'normal', index: cfg.index || 0, level: cfg.level || 1,
+    st = { save, mode: cfg.mode, diff: cfg.diff || 'normal', index: cfg.index || 0, level: cfg.level || 1, tier: cfg.tier || 'normal', floor: cfg.floor || 1, elapsed: 0,
       allies: order.map(id => makeAlly(save, id)), enemies: [], wave: 0, waves: 1,
       phase: 'intro', t: 0, time: 0, clock: 90, damage: 0, fx: [], shake: 0, cast: null, petCd: 2.5 };
     for (const a of st.allies) a.mana = prev.find(p => p.id === a.id)?.mana ?? 45;
-    st.theme = cfg.mode === 'raid' ? 'void' : cfg.mode === 'endless' ? 'city' : D().STAGES[st.index].theme;
-    st.waves = cfg.mode === 'story' ? D().STAGES[st.index].waves.length + (D().STAGES[st.index].boss ? 1 : 0) : cfg.mode === 'raid' ? 1 : Infinity;
+    st.theme = cfg.mode === 'story' ? D().STAGES[st.index].theme : cfg.mode === 'endless' ? 'city' : 'void';
+    st.waves = cfg.mode === 'story' ? D().STAGES[st.index].waves.length + (D().STAGES[st.index].boss ? 1 : 0) : cfg.mode === 'endless' ? Infinity : 1;
     spawnWave();
   }
 
@@ -68,10 +68,15 @@ RS.battle = (() => {
   }
   function spawnWave() {
     if (st.mode === 'raid') {
-      const hp = RS.game.raidBossHp(st.level);
+      const hp = RS.game.raidBossHp(st.tier, st.level), tier = D().RAIDS[st.tier];
       const boss = makeEnemy(null, 1, 1, 1, 'abyss');
-      Object.assign(boss, { hp, maxHp: hp, atk: 60 * Math.pow(1.3, st.level - 1), def: 10 + st.level * 4, spd: 1.8, specialCd: 8 });
+      Object.assign(boss, { hp, maxHp: hp, atk: tier.atk * Math.pow(1.2, st.level - 1), def: tier.def + st.level * 4, spd: 1.8, specialCd: 8, name: tier.boss });
       st.enemies = [boss];
+    } else if (st.mode === 'tower') {
+      const f = st.floor, hpMul = 1.5 * Math.pow(1.15, f - 1), atkMul = Math.pow(1.09, f - 1), defMul = 1 + f * 0.15;
+      const kinds = Object.keys(D().ENEMIES);
+      st.enemies = f % 10 === 0 ? [makeEnemy(null, hpMul, atkMul, defMul, 'tyrant')]
+        : Array.from({ length: Math.min(5, 3 + Math.floor(f / 15)) }, (_, i) => makeEnemy(kinds[(f * 3 + i * 5) % kinds.length], hpMul, atkMul, defMul));
     } else if (st.mode === 'endless') {
       st.enemies = endlessEnemies(st.wave + 1);
       st.theme = ['city', 'shrine', 'desert', 'void'][Math.floor(st.wave / 10) % 4];
@@ -86,6 +91,7 @@ RS.battle = (() => {
     st.phase = 'intro'; st.t = 0.7;
     layout();
     hooks.onWave?.(st.wave + 1, st.waves);
+    if (st.enemies.some(e => e.boss)) hooks.onBoss?.();
   }
 
   /* ---------- combat ---------- */
@@ -99,7 +105,14 @@ RS.battle = (() => {
     if (target.shield > 0) { const soak = Math.min(target.shield, dmg); target.shield -= soak; dmg -= soak; if (!dmg) return 0; }
     if (st.mode === 'raid' && target.side === 'enemy') st.damage += Math.min(dmg, target.hp);
     target.hp = Math.max(0, target.hp - dmg);
+    if (target.hp <= 0 && target.mods?.revive && !target.revived) {
+      target.revived = true; target.hp = Math.round(target.maxHp * target.mods.revive / 100);
+      label(target, 'REBIRTH', '#ffd23f', true);
+      fx({ type: 'ring', x: target.x, y: target.y - 20, color: '#ff8a1a', size: 46, life: 0.7 });
+      return dmg;
+    }
     if (target.hp <= 0) {
+      hooks.onSfx?.('down');
       const c = centre(target);
       for (let i = 0; i < 14; i++) fx({ type: 'bit', x: c.x, y: c.y, vx: rand(-60, 60), vy: rand(-90, 10), color: target.color || '#cfd3ff', life: rand(0.4, 0.8) });
       target.mana = 0; target.wantUlt = false; target.casting = false; target.buffs = {};
@@ -109,13 +122,19 @@ RS.battle = (() => {
 
   function hit(src, target, mult, opt = {}) {
     if (!target || target.hp <= 0) return;
+    const m = src.mods || {};
     const crit = Math.random() * 100 < (src.crit || 4) + buff(src, 'crit');
     const elem = RS.game.elementMult(src.element, target.element);
-    const armor = target.def * (target.broken > 0 ? 0.4 : 1) * (1 + buff(target, 'def')) * (opt.pierce ? 0.2 : 1);
-    let dmg = src.atk * (1 + buff(src, 'atk')) * mult * elem * (100 / (100 + armor * 1.5)) * rand(0.9, 1.1) * (crit ? 1.6 : 1);
+    const armor = target.def * (target.broken > 0 ? 0.4 : 1) * (1 + buff(target, 'def')) * (opt.pierce ? 0.2 : 1) * (1 - (m.ignoreDef || 0) / 100);
+    const bonus = (1 + (m.elemDmg || 0) / 100) * (opt.skill ? 1 + (m.skill || 0) / 100 : 1) * (target.boss ? 1 + (m.boss || 0) / 100 : 1);
+    let dmg = src.atk * (1 + buff(src, 'atk')) * mult * elem * (100 / (100 + armor * 1.5)) * rand(0.9, 1.1) * (crit ? 1.6 + (m.critDmg || 0) / 100 : 1) * bonus;
+    dmg += src.atk * mult * (m.trueDmg || 0) / 100 * bonus;
     dmg = damage(target, Math.max(1, Math.round(dmg)));
     if (!dmg) { label(target, 'BLOCK', '#9fe8ff'); return; }
     target.flash = 0.12;
+    if (m.lifesteal && src.hp > 0) src.hp = Math.min(src.maxHp, src.hp + Math.round(Math.min(dmg * m.lifesteal / 100, src.maxHp * 0.12)));
+    if (m.execute && target.hp > 0 && target.hp < target.maxHp * m.execute / 100) { damage(target, target.hp + target.shield); label(target, 'EXECUTE', '#ff3d8b', true); }
+    if (target.mods?.thorns && src.side === 'enemy') { src.burn = 3; src.burnDmg = target.atk * 0.4; }
     const tag = [elem > 1 ? 'WEAK!' : elem < 1 ? 'RESIST' : null, crit ? 'CRIT!' : null].filter(Boolean).join(' ');
     const color = src.element ? D().ELEMENTS[src.element].color : '#ffffff';
     label(target, String(dmg), target.side === 'ally' && !src.element ? '#ff8a8a' : color, crit || elem > 1, tag, elem > 1 ? '#ffffff' : crit ? '#ffe34d' : '#9a96b0');
@@ -123,8 +142,8 @@ RS.battle = (() => {
   }
 
   const lowestAlly = () => alive(st.allies).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-  function heal(u, amount) {
-    const real = Math.min(u.maxHp - u.hp, Math.round(amount));
+  function heal(u, amount, by) {
+    const real = Math.min(u.maxHp - u.hp, Math.round(amount * (1 + (by?.mods?.heal || 0) / 100)));
     if (real <= 0) return;
     u.hp += real;
     label(u, `+${real}`, '#7dff9b');
@@ -148,16 +167,21 @@ RS.battle = (() => {
       fx({ type: 'shot', x: a.x, y: a.y, tx: b.x, ty: b.y, color: u.side === 'ally' ? D().HEROES[u.id].look.trim : u.color, life: 0.18 });
     } else fx({ type: 'slash', x: b.x, y: b.y, color: '#ffffff', size: 10, life: 0.18 });
     hit(u, target, 1);
+    hooks.onSfx?.('hit');
     if (u.side === 'ally') {
+      if (u.mods.chain && Math.random() * 100 < u.mods.chain) for (const other of alive(foes).filter(e => e !== target).slice(0, 2)) {
+        const c = centre(other); fx({ type: 'bolt', x: b.x, y: b.y, tx: c.x, ty: c.y, color: '#ffe34d', life: 0.2 }); hit(u, other, 0.6);
+      }
       u.mana = Math.min(100, u.mana + 19 * u.manaMult);
-      if (u.role === 'Healer') { const low = lowestAlly(); if (low) heal(low, u.atk * 0.6); }
+      if (u.role === 'Healer') { const low = lowestAlly(); if (low) heal(low, u.atk * 0.6, u); }
     }
   }
 
   function beginUlt(u) {
     const ult = D().HEROES[u.id].ult;
     u.mana = 0; u.wantUlt = false; u.anim = 1.1; u.casting = true; u.lunge = 0;
-    st.cast = { u, t: 0.7 };
+    st.cast = { u, t: 1.2 * st.save.settings.speed };      // 1.2 real seconds at any speed
+    st.shake = 0.15;
     hooks.onUlt?.(ult.name, ult.color, u.id);
   }
 
@@ -165,11 +189,13 @@ RS.battle = (() => {
     u.casting = false;
     const ult = D().HEROES[u.id].ult, foes = alive(st.enemies);
     const power = 1 + 0.04 * st.save.heroes[u.id].stars + 0.02 * st.save.heroes[u.id].awaken;
-    st.shake = 0.35;
+    st.shake = 0.45;
+    hooks.onSfx?.('boom');
     fx({ type: 'flash', color: ult.color, life: 0.25 });
+    for (const p of foes.map(centre)) for (let i = 0; i < 8; i++) fx({ type: 'bit', x: p.x, y: p.y, vx: rand(-110, 110), vy: rand(-120, 40), color: D().ELEMENTS[u.element].color, life: rand(0.3, 0.7) });
     RS.ultfx[ult.fx]({ add: fx, foes: foes.map(centre), allies: alive(st.allies).map(centre), me: centre(u), W, ground: GROUND, rand });
 
-    const d = ult.dmg, opt = { pierce: d?.pierce };
+    const d = ult.dmg, opt = { pierce: d?.pierce, skill: true };
     if (d?.to === 'all') foes.forEach(t => hit(u, t, d.x * power, opt));
     if (d?.to === 'one') hit(u, pickTarget(u, st.enemies), d.x * power, opt);
     if (d?.to === 'multi') for (let i = 0; i < d.hits; i++) { const list = alive(st.enemies); if (list.length) hit(u, list[i % list.length], d.x * power, opt); }
@@ -183,11 +209,11 @@ RS.battle = (() => {
       if (ult.poison) { t.poison = ult.poison; t.poisonDmg = u.atk * 0.28 * RS.game.elementMult(u.element, t.element); }
     }
     for (const a of alive(st.allies)) {
-      if (ult.healAll) heal(a, u.atk * ult.healAll * power);
+      if (ult.healAll) heal(a, u.atk * ult.healAll * power, u);
       if (ult.shield) a.shield = Math.max(a.shield, Math.round(u.atk * ult.shield * power));
       if (ult.buff) for (const k of ['atk', 'crit', 'spd', 'def']) if (ult.buff[k]) a.buffs[k] = { v: ult.buff[k], t: ult.buff.t };
     }
-    if (ult.healLow) { const low = lowestAlly(); if (low) heal(low, u.atk * ult.healLow * power); }
+    if (ult.healLow) { const low = lowestAlly(); if (low) heal(low, u.atk * ult.healLow * power, u); }
   }
 
   function requestUlt(id) {
@@ -220,9 +246,9 @@ RS.battle = (() => {
   }
 
   function end(win) {
-    st.phase = 'over'; st.t = 1.8; st.cast = null;
+    st.phase = 'over'; st.t = 2; st.cast = null;
     for (const a of st.allies) a.casting = false;
-    hooks.onEnd?.({ mode: st.mode, win, damage: st.damage, diff: st.diff, index: st.index, wave: st.wave + 1 });
+    hooks.onEnd?.({ mode: st.mode, win, seconds: st.elapsed, tier: st.tier, floor: st.floor, damage: st.damage, diff: st.diff, index: st.index, wave: st.wave + 1 });
   }
 
   /* Endless mode: pay out, patch the squad up, send the next wave. */
@@ -240,13 +266,14 @@ RS.battle = (() => {
     if (!st) return;
     st.time += dt;
     if (st.cast) {                       // the fight holds its breath during an ultimate
-      st.cast.t -= dt;
+      st.cast.t -= dt; st.shake = Math.max(0, st.shake - dt);
       if (st.cast.t <= 0) { const { u } = st.cast; st.cast = null; resolveUlt(u); }
       return;
     }
     ageFx(dt);
     if (st.phase === 'over') { if (st.t > 0) { st.t -= dt; if (st.t <= 0) hooks.onNext?.(); } return; }
     if (st.phase === 'intro') { st.t -= dt; if (st.t <= 0) st.phase = 'fight'; return; }
+    st.elapsed += dt;
 
     if (st.mode === 'raid') {
       st.clock -= dt;
@@ -263,7 +290,10 @@ RS.battle = (() => {
     for (const u of [...st.allies, ...st.enemies]) if (u.hp > 0) tickStatus(u, dt);
 
     for (const u of st.allies) {
-      if (u.hp <= 0 || u.stun > 0) continue;
+      if (u.hp <= 0) continue;
+      if (u.mods.regen && (u.tickT -= dt) <= 0) { u.tickT = 1; u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.01 * u.mods.regen)); }
+      if (u.mods.mend && (u.mendT -= dt) <= 0) { u.mendT = 3; const low = lowestAlly(); if (low) heal(low, u.atk * 1.2, u); }
+      if (u.stun > 0) continue;
       if (u.mana >= 100 && (auto || u.wantUlt)) { beginUlt(u); return; }
       u.cd -= dt * (1 + buff(u, 'spd'));
       if (u.cd <= 0) { u.cd = u.spd; basicAttack(u, st.enemies); }
@@ -289,8 +319,16 @@ RS.battle = (() => {
     if (st.save.pet) {
       st.petCd -= dt;
       const t = alive(st.enemies)[0];
+      const pet = D().PETS[st.save.pet];
+      if (st.petCd <= 0 && t && pet.role === 'debuffer') {
+        for (const e of alive(st.enemies)) {
+          if (pet.stat === 'burn') { e.burn = 4; e.burnDmg = st.allies.reduce((n, a) => n + a.atk, 0) / 16; }
+          else e[pet.stat] = 4;
+          label(e, pet.stat === 'burn' ? 'BURN' : pet.stat === 'slow' ? 'SLOW' : 'ARMOR BREAK', pet.accent);
+        }
+      }
       if (st.petCd <= 0 && t) {
-        st.petCd = 3;
+        st.petCd = 6;
         const atk = st.allies.reduce((n, a) => n + a.atk, 0) / st.allies.length;
         const last = st.allies[st.allies.length - 1], c = centre(t);
         fx({ type: 'shot', x: last.x - 22, y: GROUND - 34, tx: c.x, ty: c.y, color: D().PETS[st.save.pet].accent, life: 0.25 });
@@ -303,7 +341,7 @@ RS.battle = (() => {
     if (!st) return;
     for (const u of st.allies) {
       const s = RS.game.heroStats(st.save, u.id), ratio = u.hp / u.maxHp;
-      Object.assign(u, { maxHp: s.hp, hp: Math.round(s.hp * ratio), atk: s.atk, def: s.def, crit: s.crit, manaMult: s.mana });
+      Object.assign(u, { maxHp: s.hp, hp: Math.round(s.hp * ratio), atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.manaMult, mods: s.mods });
     }
   }
 

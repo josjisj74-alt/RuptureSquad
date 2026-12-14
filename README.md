@@ -60,15 +60,12 @@ Export uses Capacitor plugins, so under Cordova use **Settings > Show save text*
 
 Run `npm run build:single` to regenerate the one-file version.
 
-## How it plays
-- 24 original heroes: 4 Secret, 8 Mythic, 8 Legendary, 4 Epic. A Tank always takes the front slot.
-- Fire beats Nature beats Water beats Fire (+30%, or -20% the other way). Light and Dark deal +35% to each other.
-- Summon: Secret 0.01% (guaranteed at 1,000), Mythic 0.10% (guaranteed at 200), Legendary 4.89%, Epic 95%.
-- Story pays 1,500 gems per clear, or 3,000 on stage 1-10 and on Hard and Nightmare. Repeat clears pay too.
-- Farm: endless waves, 500 gems each, while the game is open on screen.
-- AUTO on: ultimates fire by themselves and you advance after each win. AUTO off: tap a glowing hero card.
-- Developer panel: open Settings and tap the "Settings" header 5 times.
-- Saves from version 1 load: old heroes keep level and stars, and old gear converts to the new rarities.
+## How it plays (3.0)
+- 36 heroes: Common, Epic, Legendary, Mythic, Secret, Divine. Divine 0.002% (pity 2500), Secret 0.01% (1000), Mythic 0.10% (200). New accounts start with four Commons; old saves keep their heroes.
+- Passives scale with rarity. Team bonds and element resonance apply to non-Divine heroes.
+- Gear rolls a passive by rarity; optional auto-dismantle. Pets hatch from Pet Eggs (15% drop) as buffer, debuffer or treasure pets.
+- Story (speed bonus), endless Farm, Raid (Normal, Nightmare, ABSOLUTE), 50-floor Tower, Tavern food buffs, Trade Post, offline rewards (up to 8 hours), 8-bit audio.
+- Settings has the redeem code box. Trade codes are scrambled and checksummed, not securely encrypted: an offline game cannot stop copied saves or edited codes.
 
 ## Your own hero art
 Put PNG files in `www/assets/heroes/`, named after the hero ID in lowercase:
@@ -91,3 +88,5 @@ but this is not strong security, and uninstalling the app erases saves. Export a
 A save file can be edited by hand and the developer panel is open to anyone who finds it, so there is no cheat protection.
 
 Fonts: VT323 and Silkscreen (SIL Open Font License, see `licenses/`).
+
+New hero art file names: zenith, abyssos, chronos, ignis_rex, raijin, seraphina, fenrir, sylvan, recruit_ken, scout_lya, guard_boris, acolyte_nia (.png).

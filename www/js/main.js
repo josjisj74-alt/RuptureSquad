@@ -39,45 +39,66 @@ RS.app = (() => {
     app.save.farming = true; app.persist(); startIdle();
   };
   app.stopFarm = () => { app.save.farming = false; app.persist(); app.restartIdle(); };
-  app.startRaid = () => {
+  app.startRaid = (tier = 'normal') => {
     const s = app.save;
     RS.game.refreshRaid(s);
     if (s.raid.tickets < 1 || mode() === 'raid') return;
     s.raid.tickets--; app.persist();
     RS.ui.hideBanner();
-    RS.battle.start(s, { mode: 'raid', level: s.raid.level });
-    $('#stageLabel').textContent = `RAID · Abyss Colossus Lv ${s.raid.level}`;
+    RS.battle.start(s, { mode: 'raid', tier, level: s.raid.levels[tier] });
+    $('#stageLabel').textContent = `RAID ${RS.data.RAIDS[tier].name} · Lv ${s.raid.levels[tier]}`;
     RS.ui.refreshSquad();
+  };
+  app.startTower = () => {
+    if (mode() === 'raid') return RS.ui.toast('Finish or leave the raid first.');
+    const s = app.save;
+    if (s.tower >= RS.data.TOWER_FLOORS) return;
+    RS.ui.hideBanner();
+    RS.battle.start(s, { mode: 'tower', floor: s.tower + 1 });
+    $('#stageLabel').textContent = `TOWER · Floor ${s.tower + 1}`;
+    RS.ui.refreshSquad();
+  };
+  app.redeem = code => {
+    try { const r = RS.game.redeemCode(app.save, code); app.persist(); RS.ui.close(); RS.ui.refreshHud(); RS.ui.fx.jackpot(r); }
+    catch (e) { RS.ui.toast(e.message); }
   };
 
   RS.battle.setHooks({
     onWave(n, total) {
       const b = app.save.stage;
+      RS.audio.music('lobby');
       $('#stageLabel').textContent = total === Infinity ? `ENDLESS · Wave ${n}` : `1-${b.index + 1} ${RS.data.DIFFICULTIES[b.diff].name} · Wave ${n}/${total}`;
     },
+    onBoss() { RS.audio.music('boss'); RS.ui.fx.warning(); },
+    onSfx: name => RS.audio.sfx(name),
     onWaveClear(n) {
       const res = RS.game.endlessWave(app.save, n);
-      RS.ui.toast(`Wave ${n} cleared · +${res.gems} gems`);
+      RS.ui.toast(`Wave ${n} cleared · +${res.gems} gems${res.egg ? ' · Pet Egg!' : ''}`);
       app.persist(); RS.ui.refreshHud();
     },
     onUlt: (name, color, hero) => RS.ui.ultPopup(name, color, hero),
     onEnd(r) {
-      const s = app.save;
+      const s = app.save, G = RS.game;
+      RS.audio.sfx(r.win ? 'win' : 'lose');
       if (r.mode === 'raid') {
-        const res = RS.game.finishRaid(s, r.damage);
-        RS.ui.result(res.killed ? 'Raid cleared' : 'Raid over', res);
+        const res = G.finishRaid(s, r.tier, r.damage);
+        RS.ui.result(res.killed ? 'Victory' : 'Defeat', res);
+      } else if (r.mode === 'tower') {
+        const res = G.finishTower(s, r.floor, r.win);
+        if (res) RS.ui.result(`Victory · Floor ${r.floor}`, res);
+        else RS.ui.banner('DEFEAT', `Floor ${r.floor} holds. Grow stronger and try again.`, 'lose');
       } else if (r.mode === 'endless') {
-        RS.ui.banner(`Run over at wave ${r.wave}`, `Best ${s.endless.best}. Starting again from wave 1.`, 'lose');
+        RS.ui.banner('DEFEAT', `Run over at wave ${r.wave}. Best ${s.endless.best}.`, 'lose');
       } else if (r.win) {
-        const res = RS.game.winStage(s);
-        const extra = [`+${RS.ui.fmt(res.gold)} gold`, `+${res.xp} XP`, `+${RS.ui.fmt(res.gems)} gems`, res.gear ? `${res.gear.rarity} gear` : null].filter(Boolean).join(' · ');
-        RS.ui.banner(res.unlocked ? `${res.unlocked} unlocked` : res.levels ? `Victory · Account Lv ${s.level}` : 'Victory', extra, 'win');
-        const held = holdPower && RS.game.totalPower(s) <= holdPower * 1.05;
-        if (s.settings.auto && !held && s.stage.index < 9 && RS.game.isUnlocked(s, s.stage.diff, s.stage.index + 1)) s.stage.index++;
+        const res = G.winStage(s, r.seconds);
+        const extra = [res.speed > 1 ? `SPEED +${Math.round((res.speed - 1) * 100)}%` : null, `+${RS.ui.fmt(res.gold)} gold`, `+${RS.ui.fmt(res.gems)} gems`, res.gear ? `${res.gear.rarity} gear` : null, res.egg ? 'Pet Egg' : null].filter(Boolean).join(' · ');
+        RS.ui.banner('VICTORY', res.unlocked ? `${res.unlocked} unlocked · ${extra}` : extra, 'win');
+        const held = holdPower && G.totalPower(s) <= holdPower * 1.05;
+        if (s.settings.auto && !held && s.stage.index < 9 && G.isUnlocked(s, s.stage.diff, s.stage.index + 1)) s.stage.index++;
       } else {
         const back = s.stage.index > 0;
-        RS.ui.banner('Defeat', back ? 'Dropping back one stage to train. Upgrade heroes and gear.' : 'Level up heroes or summon new ones.', 'lose');
-        holdPower = RS.game.totalPower(s);
+        RS.ui.banner('DEFEAT', back ? 'Dropping back one stage to train. Upgrade heroes and gear.' : 'Level up heroes or summon new ones.', 'lose');
+        holdPower = G.totalPower(s);
         if (back) s.stage.index--;
       }
       app.persist(); RS.ui.refreshHud();
@@ -115,10 +136,8 @@ RS.app = (() => {
     const back = RS.game.welcomeBack(app.save);
     app.persist();
     resize(); startIdle(); RS.ui.refreshHud();
-    if (back.gems || back.gold) {
-      const parts = [back.gems ? `Daily bonus +${back.gems} gems` : null, back.gold ? `idle earnings +${RS.ui.fmt(back.gold)} gold` : null].filter(Boolean);
-      RS.ui.toast(parts.join(' and '));
-    }
+    RS.audio.apply(app.save.settings);
+    if (back.minutes || back.daily) RS.ui.fx.offline(back);
   }
   app.logout = () => {
     app.persist(); RS.storage.logout(); app.user = app.save = null; app.dev = false; keepAwake(false);
@@ -154,6 +173,8 @@ RS.app = (() => {
   const drawTitleArt = () => $('#authArt').replaceChildren(...['bram', 'kael', 'rin', 'lumen', 'solenne', 'nyx'].map(id => RS.sprites.el(RS.sprites.hero(id), 3)));
 
   function boot() {
+    document.addEventListener('pointerdown', e => { RS.audio.unlock(); if (e.target.closest('button')) RS.audio.sfx('click'); });
+    document.addEventListener('visibilitychange', () => RS.audio.pause(document.hidden));
     $('#authForm').addEventListener('submit', e => { e.preventDefault(); submit(false); });
     $('#registerBtn').addEventListener('click', () => submit(true));
     $('#authImport').addEventListener('click', app.pickImportFile);
@@ -178,7 +199,7 @@ RS.app = (() => {
     RS.art.loadAll();
 
     new ResizeObserver(resize).observe($('#arena'));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) app.persist(); else { last = performance.now(); if (app.user) keepAwake(app.save.farming); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) app.persist(); else { last = performance.now(); if (app.user) { keepAwake(app.save.farming); const back = RS.game.welcomeBack(app.save); if (back.minutes) RS.ui.fx.offline(back); app.persist(); RS.ui.refreshHud(); } } });
     addEventListener('pagehide', app.persist);
     window.Capacitor?.Plugins?.App?.addListener('backButton', () => {
       if (!$('#confirm').hidden) $('#confirm').hidden = true;

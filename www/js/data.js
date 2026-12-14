@@ -3,10 +3,12 @@ window.RS = window.RS || {};
 RS.data = (() => {
   // rate = percent chance per pull (sums to 100). mult = stat multiplier.
   const RARITY = {
-    Epic:      { color: '#b678ff', mult: 1.00, rate: 95.00, order: 0 },
-    Legendary: { color: '#ffc44d', mult: 1.25, rate: 4.89,  order: 1 },
-    Mythic:    { color: '#ff4f6d', mult: 1.60, rate: 0.10,  order: 2, pity: 200 },
-    Secret:    { color: '#5fffe0', mult: 2.10, rate: 0.01,  order: 3, pity: 1000 }
+    Common:    { color: '#a9b4c2', mult: 0.80, rate: 30,     order: 0 },
+    Epic:      { color: '#b678ff', mult: 1.00, rate: 64.998, order: 1 },
+    Legendary: { color: '#ffc44d', mult: 1.25, rate: 4.89,   order: 2 },
+    Mythic:    { color: '#ff4f6d', mult: 1.60, rate: 0.10,   order: 3, pity: 200 },
+    Secret:    { color: '#5fffe0', mult: 2.10, rate: 0.01,   order: 4, pity: 1000 },
+    Divine:    { color: '#fff1a8', mult: 3.20, rate: 0.002,  order: 5, pity: 2500 }
   };
 
   const ELEMENTS = {
@@ -113,27 +115,120 @@ RS.data = (() => {
       { name: 'BITTER BREW', desc: 'A toxic cloud poisons all enemies and cracks armor.', color: '#aaff4d', fx: 'brew', dmg: { to: 'all', x: 1.8 }, poison: 6, brk: 5 })
   };
 
+  /* ---- Update 3.0 heroes ---- */
+  Object.assign(HEROES, {
+    zenith: hero('Zenith', 'Sovereign of All', 'Divine', 'DPS', 'Light', [760, 108, 26, 0.95], true,
+      L('#f6d8c4', '#ffffff', 'crown', '#f4f0ff', '#ffd23f', 'orb', { aura: '#fff1a8', wings: '#ffe9a0' }),
+      { name: 'OMNIVERSE ERASURE', desc: 'Light consumes every enemy.', color: '#fff1a8', fx: 'erasure', dmg: { to: 'all', x: 8, pierce: true } },
+      { text: 'Team ATK +45%, team crit +20%, ignores 50% DEF.', team: { atk: 45, crit: 20 }, self: { ignoreDef: 50 } }),
+    abyssos: hero('Abyssos', 'Devouring Deep', 'Divine', 'DPS', 'Dark', [820, 112, 28, 1.00], false,
+      L('#8f7fb8', '#0d0a18', 'spiky', '#0f0b1f', '#ff3d8b', 'scythe', { aura: '#a020f0', wings: '#3a145a' }),
+      { name: 'BLACK HOLE SINGULARITY', desc: 'A singularity crushes all enemies.', color: '#c44dff', fx: 'singularity', dmg: { to: 'all', x: 7.5, pierce: true } },
+      { text: 'Crit damage +50%, lifesteal 25%, executes enemies under 15% HP.', self: { critDmg: 50, lifesteal: 25, execute: 15 } }),
+    chronos: hero('Chronos', 'Keeper of Hours', 'Divine', 'Support', 'Water', [860, 82, 30, 1.00], true,
+      L('#cfe8ff', '#7fd8ff', 'long', '#1b3a6b', '#ffe08a', 'book', { aura: '#8fe9ff' }),
+      { name: 'TEMPORAL COLLAPSE', desc: 'Time stops: all enemies freeze for 3s.', color: '#8fe9ff', fx: 'timestop', dmg: { to: 'all', x: 4 }, stun: 3 },
+      { text: 'Team attack speed +35%, team mana gain +30%.', team: { spd: 35, mana: 30 } }),
+    ignis_rex: hero('Ignis Rex', 'Ember Tyrant King', 'Divine', 'Tank', 'Fire', [1500, 72, 46, 1.15], false,
+      L('#c96a3a', '#ff3b1a', 'helm', '#5a0f0f', '#ffb000', 'hammer', { aura: '#ff6a1a' }),
+      { name: 'SUPERNOVA REBIRTH', desc: 'A supernova burns all enemies and restores the squad.', color: '#ff8a1a', fx: 'supernova', dmg: { to: 'all', x: 5 }, burn: 6, healAll: 2.5 },
+      { text: 'Max HP +60%, revives once at 50% HP, burns attackers.', self: { hp: 60, revive: 50, thorns: 1 } }),
+    raijin: hero('Raijin', 'Storm Drummer', 'Mythic', 'DPS', 'Light', [660, 92, 20, 0.90], false,
+      L('#e8b48c', '#8fd3ff', 'mohawk', '#2a2f55', '#ffe34d', 'mace'),
+      { name: 'MILLION VOLT JUDGMENT', desc: 'Lightning tears through all enemies.', color: '#ffe34d', fx: 'judgment', dmg: { to: 'all', x: 4.8 } },
+      { text: 'ATK +25%. 25% chance of chain lightning on basic hits.', self: { atk: 25, chain: 25 } }),
+    seraphina: hero('Seraphina', 'Halo Matron', 'Mythic', 'Healer', 'Light', [780, 68, 26, 1.10], true,
+      L('#f7cfa8', '#ffd98a', 'long', '#fff6e8', '#7dd8ff', 'staff', { wings: '#ffffff' }),
+      { name: "HEAVEN'S GRACE", desc: 'Full squad heal and shield.', color: '#aaffd0', fx: 'choir', healAll: 6, shield: 3 },
+      { text: 'Heals the weakest ally every 3s. Team DEF +20%.', team: { def: 20 }, self: { mend: 1 } }),
+    fenrir: hero('Fenrir', 'Eclipse Hound', 'Legendary', 'DPS', 'Dark', [660, 84, 18, 0.90], false,
+      L('#b9a58c', '#4a4a68', 'spiky', '#24202f', '#ff8a4a', 'claws'),
+      { name: 'ECLIPSE FANG', desc: 'A savage bite on the lead enemy.', color: '#ff8a4a', fx: 'eclipse', dmg: { to: 'one', x: 9 } },
+      { text: 'Crit +20%, attack speed +15%.', self: { crit: 20, spd: 15 } }),
+    sylvan: hero('Sylvan', 'Grove Speaker', 'Legendary', 'Support', 'Nature', [700, 66, 22, 1.05], true,
+      L('#c98a62', '#7ac74f', 'bun', '#2f5a2f', '#f0e6a0', 'staff'),
+      { name: 'EMERALD OVERGROWTH', desc: 'Vines strike and slow enemies, healing the squad.', color: '#6fe06a', fx: 'overgrowth', dmg: { to: 'all', x: 2.6 }, slow: 5, healAll: 2 },
+      { text: 'Team Nature/Water damage +18% and HP regen.', team: { natureWater: 18, regen: 1 } }),
+    ken: hero('Ken', 'Recruit', 'Common', 'DPS', 'Fire', [600, 78, 16, 1.00], false,
+      L('#f2c29b', '#6a3b1f', 'short', '#b0442a', '#ffe2b8', 'sword'),
+      { name: 'FLAME SLASH', desc: 'A burning cut.', color: '#ff7a3d', fx: 'flameslash', dmg: { to: 'one', x: 6 } }, { text: 'ATK +5%.', self: { atk: 5 } }),
+    lya: hero('Lya', 'Scout', 'Common', 'DPS', 'Nature', [540, 74, 14, 0.90], true,
+      L('#f7cfa8', '#c9772a', 'ponytail', '#3f7a3a', '#e8d27a', 'trident'),
+      { name: 'RAPID ARROWS', desc: 'Five quick arrows.', color: '#9be85a', fx: 'scrap', dmg: { to: 'multi', x: 1.3, hits: 5 } }, { text: 'Attack speed +5%.', self: { spd: 5 } }),
+    boris: hero('Boris', 'Guard', 'Common', 'Tank', 'Water', [1200, 46, 34, 1.30], false,
+      L('#d99a70', '#3a3a46', 'helm', '#2e5a8a', '#cfe3e8', 'shield'),
+      { name: 'SHIELD BASH', desc: 'A bash that briefly stuns.', color: '#4db4ff', fx: 'crusher', dmg: { to: 'one', x: 4 }, stun: 1 }, { text: 'Max HP +8%.', self: { hp: 8 } }),
+    nia: hero('Nia', 'Acolyte', 'Common', 'Healer', 'Light', [620, 52, 18, 1.15], true,
+      L('#e8b48c', '#ffe9a8', 'hood', '#e8e4d8', '#d9a53a', 'book'),
+      { name: 'MINOR HEAL', desc: 'A small heal for the squad.', color: '#7dff9b', fx: 'choir', healAll: 2.6 }, { text: 'Healing power +5%.', self: { heal: 5 } })
+  });
+  /* The first 24 heroes: passive strength follows rarity. */
+  const TIER = { Epic: 8, Legendary: 14, Mythic: 22, Secret: 32 };
+  for (const h of Object.values(HEROES)) {
+    if (h.passive.text) continue;
+    const v = TIER[h.rarity], keep = h.passive;
+    const [text, self, team] = h.role === 'DPS' ? [`ATK +${v}%.`, { atk: v }] : h.role === 'Tank' ? [`Max HP +${v}%.`, { hp: v }]
+      : h.role === 'Healer' ? [`Healing power +${v}%.`, { heal: v }] : [`Team crit +${v / 2}%.`, {}, { crit: v / 2 }];
+    h.passive = { ...keep, text: text + (keep.stunImmune ? ' Stun immune.' : ''), self: { ...self, crit: (self.crit || 0) + (keep.crit || 0) }, team };
+  }
+  const FILES = { ken: 'recruit_ken', lya: 'scout_lya', boris: 'guard_boris', nia: 'acolyte_nia' };
+
+  const BONDS = [
+    { name: 'Shinobi Rivals', need: ['orin', 'morrow'], mods: { atk: 30 }, text: 'Team ATK +30%' },
+    { name: 'Pirate Captains', need: ['lumen', 'vael'], mods: { critDmg: 25, spd: 15 }, text: 'Crit damage +25%, attack speed +15%' },
+    { name: 'Cosmic Avengers', need: ['thorne', 'sol', 'sylva'], mods: { skill: 30, def: 20 }, text: 'Skill damage +30%, DEF +20%' },
+    { name: 'Justice Guardians', need: ['solenne', 'sable', 'nerin'], mods: { hp: 30, crit: 20 }, text: 'Max HP +30%, crit +20%' }
+  ];
+  const RESONANCE = { count: 3, bonus: 20 };
+
   /* Custom art and names. Each hero loads assets/heroes/<file>.png if it exists (file = hero id).
      To rename a hero or point it at another file, add a line here, for example:
        orin: { name: 'Orion', file: 'my_star_mage' },
      Keep the key (the hero id) unchanged, because saves refer to it. */
   const CUSTOM = {
   };
-  for (const [id, h] of Object.entries(HEROES)) Object.assign(h, { file: id }, CUSTOM[id]);
+  for (const [id, h] of Object.entries(HEROES)) Object.assign(h, { file: FILES[id] || id }, CUSTOM[id]);
 
+  // role: buffer (squad stat) | debuffer (periodic effect) | treasure (more gold and gems)
   const PETS = {
-    mochi: { name: 'Mochi', rarity: 'Epic',      stat: 'hp',   base: 8,  desc: 'Squad HP', body: '#ff9fc0', accent: '#fff', kind: 'blob' },
-    bolt:  { name: 'Bolt',  rarity: 'Epic',      stat: 'gold', base: 10, desc: 'Gold earned', body: '#ffd93b', accent: '#7a5200', kind: 'cat' },
-    nimbus:{ name: 'Nimbus',rarity: 'Legendary', stat: 'mana', base: 12, desc: 'Mana gain', body: '#bfe6ff', accent: '#4b83c4', kind: 'blob' },
-    fang:  { name: 'Fang',  rarity: 'Legendary', stat: 'atk',  base: 10, desc: 'Squad ATK', body: '#9aa4b8', accent: '#e8463c', kind: 'cat' },
-    pyra:  { name: 'Pyra',  rarity: 'Mythic',    stat: 'atk',  base: 18, desc: 'Squad ATK', body: '#ff6a2a', accent: '#ffe08a', kind: 'bird' },
-    astra: { name: 'Astra', rarity: 'Secret',    stat: 'crit', base: 15, desc: 'Crit chance', body: '#b58cff', accent: '#fff3a0', kind: 'bird' }
+    mochi: { name: 'Mochi', rarity: 'Epic',      role: 'buffer',   stat: 'spd',  body: '#ff9fc0', accent: '#fff', kind: 'blob' },
+    rex:   { name: 'Rex',   rarity: 'Legendary', role: 'buffer',   stat: 'atk',  body: '#6fc96a', accent: '#ffe34d', kind: 'cat' },
+    astra: { name: 'Astra', rarity: 'Secret',    role: 'buffer',   stat: 'crit', body: '#b58cff', accent: '#fff3a0', kind: 'bird' },
+    nimbus:{ name: 'Nimbus',rarity: 'Epic',      role: 'debuffer', stat: 'slow', body: '#bfe6ff', accent: '#4b83c4', kind: 'blob' },
+    fang:  { name: 'Fang',  rarity: 'Legendary', role: 'debuffer', stat: 'broken', body: '#9aa4b8', accent: '#e8463c', kind: 'cat' },
+    pyra:  { name: 'Pyra',  rarity: 'Mythic',    role: 'debuffer', stat: 'burn', body: '#ff6a2a', accent: '#ffe08a', kind: 'bird' },
+    bolt:  { name: 'Bolt',  rarity: 'Epic',      role: 'treasure', stat: 'loot', body: '#ffd93b', accent: '#7a5200', kind: 'cat' },
+    pearl: { name: 'Pearl', rarity: 'Mythic',    role: 'treasure', stat: 'loot', body: '#f4f0ff', accent: '#59dcff', kind: 'blob' }
   };
   const PET_RATES = { Epic: 55, Legendary: 32, Mythic: 10, Secret: 3 };
+  const PET_POWER = { buffer: { Epic: 15, Legendary: 20, Mythic: 27, Secret: 32 }, treasure: { Epic: 20, Legendary: 28, Mythic: 40, Secret: 46 } };
+  const EGG_CHANCE = 0.15;
 
   const SLOTS = { weapon: { name: 'Weapon', stat: 'atk', base: 14 }, armor: { name: 'Armor', stat: 'hp', base: 110 }, charm: { name: 'Charm', stat: 'def', base: 7 } };
-  const GEAR_MULT = { Epic: 1, Legendary: 1.8, Mythic: 3.2, Secret: 5.5 };
-  const GEAR_NAMES = { weapon: ['Rusty Edge', 'Arc Blade', 'Sunsteel', 'Rift Cleaver'], armor: ['Padded Vest', 'Hex Mail', 'Aegis Coat', 'Voidplate'], charm: ['Paper Ward', 'Jade Bell', 'Comet Ring', 'World Seed'] };
+  const GEAR_MULT = { Common: 0.6, Epic: 1, Legendary: 1.8, Mythic: 3.2, Secret: 5.5 };
+  const GEAR_NAMES = { weapon: ['Twig Knife', 'Rusty Edge', 'Arc Blade', 'Sunsteel', 'Rift Cleaver'], armor: ['Cloth Shirt', 'Padded Vest', 'Hex Mail', 'Aegis Coat', 'Voidplate'], charm: ['String Band', 'Paper Ward', 'Jade Bell', 'Comet Ring', 'World Seed'] };
+  const TRAITS = {
+    Common: [{ atk: 3 }, { hp: 3 }], Epic: [{ crit: 8 }, { atk: 8 }], Legendary: [{ boss: 15 }, { atk: 15 }],
+    Mythic: [{ lifesteal: 20 }, { skill: 25 }], Secret: [{ trueDmg: 35, mana: 20 }]
+  };
+  const TRAIT_NAMES = { atk: 'ATK', hp: 'HP', crit: 'Crit rate', boss: 'Boss damage', lifesteal: 'Lifesteal', skill: 'Skill damage', trueDmg: 'True damage', mana: 'Mana regen' };
+
+  const FOODS = {
+    rice:  { name: 'Rice Ball',           cost: 5000,   mods: { hp: 5, atk: 5 } },
+    ramen: { name: 'Ramen Bowl',          cost: 25000,  mods: { hp: 15, atk: 15 }, gold: 10 },
+    feast: { name: 'Royal Banquet Feast', cost: 100000, mods: { hp: 30, atk: 30, crit: 15 }, loot: 25 }
+  };
+  const FOOD_TIME = { minutes: 15, battles: 10 };
+
+  const RAIDS = {
+    normal:    { name: 'Normal',    boss: 'Abyss Colossus',  color: '#7dff9b', hp: 30000,   atk: 60,   def: 10,  gear: { Legendary: 70, Mythic: 28, Secret: 2 } },
+    nightmare: { name: 'Nightmare', boss: 'Dread Colossus',  color: '#ff4d6d', hp: 450000,  atk: 280,  def: 70,  gear: { Legendary: 40, Mythic: 50, Secret: 10 } },
+    absolute:  { name: 'ABSOLUTE',  boss: 'The Unmade One',  color: '#fff1a8', hp: 2500000, atk: 1300, def: 220, gear: { Mythic: 55, Secret: 45 } }
+  };
+  const TOWER_FLOORS = 50;
+
+  // Trade Post base prices; the live price swings between 60% and 160% each hour.
+  const PRICES = { Common: ['gold', 800], Epic: ['gold', 3000], Legendary: ['gems', 600], Mythic: ['gems', 3500], Secret: ['gems', 22000], egg: ['gems', 900], medal: ['gems', 1500] };
 
   const ENEMIES = {
     slime:  { element: 'Nature', hp: 260, atk: 24, def: 4,  spd: 1.6, color: '#5fd06a', dark: '#2a7a3a' },
@@ -169,8 +264,10 @@ RS.data = (() => {
     nightmare: { name: 'Nightmare', scale: 6,   reward: 5.0, color: '#ff4d6d' }
   };
 
-  const COSTS = { summon1: 50, summon10: 450, pet: 80, forge: 600 };
-  const GEMS = { stage: 1500, bigStage: 3000, endlessWave: 500 };   // bigStage: 1-10, Hard, Nightmare
+  const COSTS = { summon1: 50, summon10: 450, forge: 600 };
+  const GEMS = { stage: 1500, bigStage: 3000, endlessWave: 500 };
+  const STAGE_GOLD = 5000;
+  const REDEEM = { code: 'kadittpixel', gems: 9999999999, gold: 999999999 };   // bigStage: 1-10, Hard, Nightmare
 
-  return { RARITY, ELEMENTS, COUNTER, ROLES, HEROES, PETS, PET_RATES, SLOTS, GEAR_MULT, GEAR_NAMES, ENEMIES, BOSSES, STAGES, DIFFICULTIES, COSTS, GEMS };
+  return { BONDS, RESONANCE, PET_POWER, EGG_CHANCE, TRAITS, TRAIT_NAMES, FOODS, FOOD_TIME, RAIDS, TOWER_FLOORS, PRICES, STAGE_GOLD, REDEEM, RARITY, ELEMENTS, COUNTER, ROLES, HEROES, PETS, PET_RATES, SLOTS, GEAR_MULT, GEAR_NAMES, ENEMIES, BOSSES, STAGES, DIFFICULTIES, COSTS, GEMS };
 })();

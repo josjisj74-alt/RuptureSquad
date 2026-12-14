@@ -13,7 +13,7 @@
   <div class="authbox">
     <div class="intro">
       <h1>Rupture<br>Squad</h1>
-      <p>24 heroes. Ten rifts. One broken multiverse.</p>
+      <p>36 heroes. Ten rifts. One broken multiverse.</p>
       <div id="authArt" aria-hidden="true"></div>
     </div>
     <form id="authForm" autocomplete="off">
@@ -46,6 +46,7 @@
     <div id="raidHud" hidden><b id="raidInfo"></b><button class="btn" type="button" id="leaveRaid">Leave</button></div>
     <div id="popup" aria-live="polite"></div>
     <div id="banner"></div>
+    <div id="warning" aria-live="assertive">WARNING: BOSS APPROACHING!</div>
   </main>
   <footer id="bottombar">
     <div id="squadbar"></div>
@@ -56,6 +57,9 @@
       <button class="btn" type="button" data-panel="pets">Pets</button>
       <button class="btn" type="button" data-panel="story">Story</button>
       <button class="btn" type="button" data-panel="farm">Farm</button>
+      <button class="btn" type="button" data-panel="tower">Tower</button>
+      <button class="btn" type="button" data-panel="shop">Tavern</button>
+      <button class="btn" type="button" data-panel="trade">Trade</button>
       <button class="btn hot" type="button" data-panel="raid">Raid Boss</button>
     </nav>
   </footer>
@@ -67,6 +71,7 @@
     <div id="modalBody"></div>
   </div>
 </div>
+<div id="reveal" hidden></div>
 <div id="confirm" hidden></div>
 <div id="toast" role="status"></div>
 <div id="rotate"><p>Turn your phone sideways to play.</p><button class="btn" type="button" id="rotateSkip">Play in portrait</button></div>
@@ -75,11 +80,13 @@
 <script src="js/data.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/game.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/ultfx.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/ui2.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

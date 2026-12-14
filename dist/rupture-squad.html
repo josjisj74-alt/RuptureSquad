@@ -86,14 +86,34 @@ input, textarea { background:#0d0919; border:2px solid var(--line); padding:6px 
 @keyframes ready { 50% { background:var(--raise); box-shadow:0 0 10px var(--c); } }
 .meter { display:block; width:100%; height:6px; background:#000; }
 .meter i { display:block; height:3px; } .meter .hp { background:#5ee06a; } .meter .mp { background:#4db4ff; }
-nav { flex:1; display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; }
-nav .btn { min-height:44px; padding:2px; white-space:normal; line-height:1.1; }
+nav { flex:1; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:4px; }
+nav .btn { min-height:30px; padding:2px; white-space:normal; line-height:1.1; }
 
 .elem { display:inline-block; padding:0 4px; border:1px solid var(--e); color:var(--e); font-size:14px; line-height:1.1; }
 .chart { border:2px solid var(--line); background:#0d0919; padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
 .dot { position:absolute; top:2px; left:2px; width:7px; height:7px; background:var(--e); border:1px solid #000; }
 .dev { border:2px dashed var(--gold); padding:8px; display:flex; flex-direction:column; gap:8px; }
 select { background:#0d0919; border:2px solid var(--line); padding:5px; font:inherit; color:inherit; max-width:100%; }
+
+#popup { display:flex; flex-direction:row; justify-content:center; align-items:center; gap:16px; top:20%; }
+#popup > div { display:flex; flex-direction:column; min-width:0; }
+#popup.show { animation:cutin 1.2s ease-out forwards; }
+@keyframes cutin { 0% { opacity:0; transform:translateX(-100%); } 14% { opacity:1; transform:translateX(0); } 85% { opacity:1; transform:translateX(0); } 100% { opacity:0; transform:translateX(60%); } }
+#banner { top:24%; width:100%; max-width:100%; border-width:3px 0; }
+#banner strong { font-size:30px; color:var(--gold); } #banner.lose strong { color:var(--hot); }
+#warning { position:absolute; left:0; right:0; top:42%; text-align:center; font:700 18px 'Silkscreen', monospace; background:repeating-linear-gradient(45deg, #a0102a 0 14px, #5a0014 14px 28px); border-block:3px solid #ff3d55; padding:8px; opacity:0; pointer-events:none; }
+#warning.show { animation:siren 1.6s steps(8) forwards; }
+@keyframes siren { 0%,100% { opacity:0; } 10%,35%,60%,85% { opacity:1; } 22%,47%,72% { opacity:.45; } }
+#reveal { position:fixed; inset:0; z-index:12; display:flex; align-items:center; justify-content:center; background:rgba(5,3,14,.93); overflow:hidden; text-align:center; }
+#reveal .core { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px; animation:pop .5s .35s backwards; }
+#reveal strong { font:700 34px 'Silkscreen', monospace; color:var(--c); text-shadow:3px 3px 0 #000; }
+#reveal .beam { position:absolute; width:60vmin; height:60vmin; border-radius:50%; border:10px double var(--c); box-shadow:0 0 60px var(--c), inset 0 0 60px var(--c); animation:portal 1.2s ease-out both; opacity:.6; }
+#reveal.divine .beam { width:46vw; height:130vh; border-radius:0; border:0; background:linear-gradient(90deg, transparent, #ffd23f 30%, #fff 50%, #ffd23f 70%, transparent); }
+@keyframes portal { from { transform:scale(0) rotate(-200deg); } }
+.passive b { color:var(--gold); }
+.bonds p { color:var(--mute); } .bonds p.on { color:#7dff9b; }
+input[type=range] { width:180px; }
+input#redeem, input#slipIn { width:auto; flex:1; min-width:0; }
 
 /* panels */
 #modal, #confirm { position:fixed; inset:0; z-index:5; background:rgba(5,3,12,.75); display:flex; align-items:center; justify-content:center; padding:8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
@@ -154,7 +174,7 @@ textarea { resize:vertical; font:11px monospace; }
 }
 @media (max-height:420px) {
   body { font-size:16px; } #topbar { padding-block:2px 3px; } #bottombar { padding-block:3px 6px; }
-  nav .btn { min-height:40px; } #toast { bottom:66px; }
+  nav .btn { min-height:30px; } #toast { bottom:66px; }
   .detail .portrait { min-height:0; } .detail .portrait canvas { width:76px !important; }
 }
 @media (prefers-reduced-motion:reduce) { #popup.show { animation:none; opacity:1; } .reveal .card, .ulti.ready { animation:none; } }
@@ -166,7 +186,7 @@ textarea { resize:vertical; font:11px monospace; }
   <div class="authbox">
     <div class="intro">
       <h1>Rupture<br>Squad</h1>
-      <p>24 heroes. Ten rifts. One broken multiverse.</p>
+      <p>36 heroes. Ten rifts. One broken multiverse.</p>
       <div id="authArt" aria-hidden="true"></div>
     </div>
     <form id="authForm" autocomplete="off">
@@ -199,6 +219,7 @@ textarea { resize:vertical; font:11px monospace; }
     <div id="raidHud" hidden><b id="raidInfo"></b><button class="btn" type="button" id="leaveRaid">Leave</button></div>
     <div id="popup" aria-live="polite"></div>
     <div id="banner"></div>
+    <div id="warning" aria-live="assertive">WARNING: BOSS APPROACHING!</div>
   </main>
   <footer id="bottombar">
     <div id="squadbar"></div>
@@ -209,6 +230,9 @@ textarea { resize:vertical; font:11px monospace; }
       <button class="btn" type="button" data-panel="pets">Pets</button>
       <button class="btn" type="button" data-panel="story">Story</button>
       <button class="btn" type="button" data-panel="farm">Farm</button>
+      <button class="btn" type="button" data-panel="tower">Tower</button>
+      <button class="btn" type="button" data-panel="shop">Tavern</button>
+      <button class="btn" type="button" data-panel="trade">Trade</button>
       <button class="btn hot" type="button" data-panel="raid">Raid Boss</button>
     </nav>
   </footer>
@@ -220,6 +244,7 @@ textarea { resize:vertical; font:11px monospace; }
     <div id="modalBody"></div>
   </div>
 </div>
+<div id="reveal" hidden></div>
 <div id="confirm" hidden></div>
 <div id="toast" role="status"></div>
 <div id="rotate"><p>Turn your phone sideways to play.</p><button class="btn" type="button" id="rotateSkip">Play in portrait</button></div>
@@ -232,10 +257,12 @@ window.RS = window.RS || {};
 RS.data = (() => {
   // rate = percent chance per pull (sums to 100). mult = stat multiplier.
   const RARITY = {
-    Epic:      { color: '#b678ff', mult: 1.00, rate: 95.00, order: 0 },
-    Legendary: { color: '#ffc44d', mult: 1.25, rate: 4.89,  order: 1 },
-    Mythic:    { color: '#ff4f6d', mult: 1.60, rate: 0.10,  order: 2, pity: 200 },
-    Secret:    { color: '#5fffe0', mult: 2.10, rate: 0.01,  order: 3, pity: 1000 }
+    Common:    { color: '#a9b4c2', mult: 0.80, rate: 30,     order: 0 },
+    Epic:      { color: '#b678ff', mult: 1.00, rate: 64.998, order: 1 },
+    Legendary: { color: '#ffc44d', mult: 1.25, rate: 4.89,   order: 2 },
+    Mythic:    { color: '#ff4f6d', mult: 1.60, rate: 0.10,   order: 3, pity: 200 },
+    Secret:    { color: '#5fffe0', mult: 2.10, rate: 0.01,   order: 4, pity: 1000 },
+    Divine:    { color: '#fff1a8', mult: 3.20, rate: 0.002,  order: 5, pity: 2500 }
   };
 
   const ELEMENTS = {
@@ -342,27 +369,120 @@ RS.data = (() => {
       { name: 'BITTER BREW', desc: 'A toxic cloud poisons all enemies and cracks armor.', color: '#aaff4d', fx: 'brew', dmg: { to: 'all', x: 1.8 }, poison: 6, brk: 5 })
   };
 
+  /* ---- Update 3.0 heroes ---- */
+  Object.assign(HEROES, {
+    zenith: hero('Zenith', 'Sovereign of All', 'Divine', 'DPS', 'Light', [760, 108, 26, 0.95], true,
+      L('#f6d8c4', '#ffffff', 'crown', '#f4f0ff', '#ffd23f', 'orb', { aura: '#fff1a8', wings: '#ffe9a0' }),
+      { name: 'OMNIVERSE ERASURE', desc: 'Light consumes every enemy.', color: '#fff1a8', fx: 'erasure', dmg: { to: 'all', x: 8, pierce: true } },
+      { text: 'Team ATK +45%, team crit +20%, ignores 50% DEF.', team: { atk: 45, crit: 20 }, self: { ignoreDef: 50 } }),
+    abyssos: hero('Abyssos', 'Devouring Deep', 'Divine', 'DPS', 'Dark', [820, 112, 28, 1.00], false,
+      L('#8f7fb8', '#0d0a18', 'spiky', '#0f0b1f', '#ff3d8b', 'scythe', { aura: '#a020f0', wings: '#3a145a' }),
+      { name: 'BLACK HOLE SINGULARITY', desc: 'A singularity crushes all enemies.', color: '#c44dff', fx: 'singularity', dmg: { to: 'all', x: 7.5, pierce: true } },
+      { text: 'Crit damage +50%, lifesteal 25%, executes enemies under 15% HP.', self: { critDmg: 50, lifesteal: 25, execute: 15 } }),
+    chronos: hero('Chronos', 'Keeper of Hours', 'Divine', 'Support', 'Water', [860, 82, 30, 1.00], true,
+      L('#cfe8ff', '#7fd8ff', 'long', '#1b3a6b', '#ffe08a', 'book', { aura: '#8fe9ff' }),
+      { name: 'TEMPORAL COLLAPSE', desc: 'Time stops: all enemies freeze for 3s.', color: '#8fe9ff', fx: 'timestop', dmg: { to: 'all', x: 4 }, stun: 3 },
+      { text: 'Team attack speed +35%, team mana gain +30%.', team: { spd: 35, mana: 30 } }),
+    ignis_rex: hero('Ignis Rex', 'Ember Tyrant King', 'Divine', 'Tank', 'Fire', [1500, 72, 46, 1.15], false,
+      L('#c96a3a', '#ff3b1a', 'helm', '#5a0f0f', '#ffb000', 'hammer', { aura: '#ff6a1a' }),
+      { name: 'SUPERNOVA REBIRTH', desc: 'A supernova burns all enemies and restores the squad.', color: '#ff8a1a', fx: 'supernova', dmg: { to: 'all', x: 5 }, burn: 6, healAll: 2.5 },
+      { text: 'Max HP +60%, revives once at 50% HP, burns attackers.', self: { hp: 60, revive: 50, thorns: 1 } }),
+    raijin: hero('Raijin', 'Storm Drummer', 'Mythic', 'DPS', 'Light', [660, 92, 20, 0.90], false,
+      L('#e8b48c', '#8fd3ff', 'mohawk', '#2a2f55', '#ffe34d', 'mace'),
+      { name: 'MILLION VOLT JUDGMENT', desc: 'Lightning tears through all enemies.', color: '#ffe34d', fx: 'judgment', dmg: { to: 'all', x: 4.8 } },
+      { text: 'ATK +25%. 25% chance of chain lightning on basic hits.', self: { atk: 25, chain: 25 } }),
+    seraphina: hero('Seraphina', 'Halo Matron', 'Mythic', 'Healer', 'Light', [780, 68, 26, 1.10], true,
+      L('#f7cfa8', '#ffd98a', 'long', '#fff6e8', '#7dd8ff', 'staff', { wings: '#ffffff' }),
+      { name: "HEAVEN'S GRACE", desc: 'Full squad heal and shield.', color: '#aaffd0', fx: 'choir', healAll: 6, shield: 3 },
+      { text: 'Heals the weakest ally every 3s. Team DEF +20%.', team: { def: 20 }, self: { mend: 1 } }),
+    fenrir: hero('Fenrir', 'Eclipse Hound', 'Legendary', 'DPS', 'Dark', [660, 84, 18, 0.90], false,
+      L('#b9a58c', '#4a4a68', 'spiky', '#24202f', '#ff8a4a', 'claws'),
+      { name: 'ECLIPSE FANG', desc: 'A savage bite on the lead enemy.', color: '#ff8a4a', fx: 'eclipse', dmg: { to: 'one', x: 9 } },
+      { text: 'Crit +20%, attack speed +15%.', self: { crit: 20, spd: 15 } }),
+    sylvan: hero('Sylvan', 'Grove Speaker', 'Legendary', 'Support', 'Nature', [700, 66, 22, 1.05], true,
+      L('#c98a62', '#7ac74f', 'bun', '#2f5a2f', '#f0e6a0', 'staff'),
+      { name: 'EMERALD OVERGROWTH', desc: 'Vines strike and slow enemies, healing the squad.', color: '#6fe06a', fx: 'overgrowth', dmg: { to: 'all', x: 2.6 }, slow: 5, healAll: 2 },
+      { text: 'Team Nature/Water damage +18% and HP regen.', team: { natureWater: 18, regen: 1 } }),
+    ken: hero('Ken', 'Recruit', 'Common', 'DPS', 'Fire', [600, 78, 16, 1.00], false,
+      L('#f2c29b', '#6a3b1f', 'short', '#b0442a', '#ffe2b8', 'sword'),
+      { name: 'FLAME SLASH', desc: 'A burning cut.', color: '#ff7a3d', fx: 'flameslash', dmg: { to: 'one', x: 6 } }, { text: 'ATK +5%.', self: { atk: 5 } }),
+    lya: hero('Lya', 'Scout', 'Common', 'DPS', 'Nature', [540, 74, 14, 0.90], true,
+      L('#f7cfa8', '#c9772a', 'ponytail', '#3f7a3a', '#e8d27a', 'trident'),
+      { name: 'RAPID ARROWS', desc: 'Five quick arrows.', color: '#9be85a', fx: 'scrap', dmg: { to: 'multi', x: 1.3, hits: 5 } }, { text: 'Attack speed +5%.', self: { spd: 5 } }),
+    boris: hero('Boris', 'Guard', 'Common', 'Tank', 'Water', [1200, 46, 34, 1.30], false,
+      L('#d99a70', '#3a3a46', 'helm', '#2e5a8a', '#cfe3e8', 'shield'),
+      { name: 'SHIELD BASH', desc: 'A bash that briefly stuns.', color: '#4db4ff', fx: 'crusher', dmg: { to: 'one', x: 4 }, stun: 1 }, { text: 'Max HP +8%.', self: { hp: 8 } }),
+    nia: hero('Nia', 'Acolyte', 'Common', 'Healer', 'Light', [620, 52, 18, 1.15], true,
+      L('#e8b48c', '#ffe9a8', 'hood', '#e8e4d8', '#d9a53a', 'book'),
+      { name: 'MINOR HEAL', desc: 'A small heal for the squad.', color: '#7dff9b', fx: 'choir', healAll: 2.6 }, { text: 'Healing power +5%.', self: { heal: 5 } })
+  });
+  /* The first 24 heroes: passive strength follows rarity. */
+  const TIER = { Epic: 8, Legendary: 14, Mythic: 22, Secret: 32 };
+  for (const h of Object.values(HEROES)) {
+    if (h.passive.text) continue;
+    const v = TIER[h.rarity], keep = h.passive;
+    const [text, self, team] = h.role === 'DPS' ? [`ATK +${v}%.`, { atk: v }] : h.role === 'Tank' ? [`Max HP +${v}%.`, { hp: v }]
+      : h.role === 'Healer' ? [`Healing power +${v}%.`, { heal: v }] : [`Team crit +${v / 2}%.`, {}, { crit: v / 2 }];
+    h.passive = { ...keep, text: text + (keep.stunImmune ? ' Stun immune.' : ''), self: { ...self, crit: (self.crit || 0) + (keep.crit || 0) }, team };
+  }
+  const FILES = { ken: 'recruit_ken', lya: 'scout_lya', boris: 'guard_boris', nia: 'acolyte_nia' };
+
+  const BONDS = [
+    { name: 'Shinobi Rivals', need: ['orin', 'morrow'], mods: { atk: 30 }, text: 'Team ATK +30%' },
+    { name: 'Pirate Captains', need: ['lumen', 'vael'], mods: { critDmg: 25, spd: 15 }, text: 'Crit damage +25%, attack speed +15%' },
+    { name: 'Cosmic Avengers', need: ['thorne', 'sol', 'sylva'], mods: { skill: 30, def: 20 }, text: 'Skill damage +30%, DEF +20%' },
+    { name: 'Justice Guardians', need: ['solenne', 'sable', 'nerin'], mods: { hp: 30, crit: 20 }, text: 'Max HP +30%, crit +20%' }
+  ];
+  const RESONANCE = { count: 3, bonus: 20 };
+
   /* Custom art and names. Each hero loads assets/heroes/<file>.png if it exists (file = hero id).
      To rename a hero or point it at another file, add a line here, for example:
        orin: { name: 'Orion', file: 'my_star_mage' },
      Keep the key (the hero id) unchanged, because saves refer to it. */
   const CUSTOM = {
   };
-  for (const [id, h] of Object.entries(HEROES)) Object.assign(h, { file: id }, CUSTOM[id]);
+  for (const [id, h] of Object.entries(HEROES)) Object.assign(h, { file: FILES[id] || id }, CUSTOM[id]);
 
+  // role: buffer (squad stat) | debuffer (periodic effect) | treasure (more gold and gems)
   const PETS = {
-    mochi: { name: 'Mochi', rarity: 'Epic',      stat: 'hp',   base: 8,  desc: 'Squad HP', body: '#ff9fc0', accent: '#fff', kind: 'blob' },
-    bolt:  { name: 'Bolt',  rarity: 'Epic',      stat: 'gold', base: 10, desc: 'Gold earned', body: '#ffd93b', accent: '#7a5200', kind: 'cat' },
-    nimbus:{ name: 'Nimbus',rarity: 'Legendary', stat: 'mana', base: 12, desc: 'Mana gain', body: '#bfe6ff', accent: '#4b83c4', kind: 'blob' },
-    fang:  { name: 'Fang',  rarity: 'Legendary', stat: 'atk',  base: 10, desc: 'Squad ATK', body: '#9aa4b8', accent: '#e8463c', kind: 'cat' },
-    pyra:  { name: 'Pyra',  rarity: 'Mythic',    stat: 'atk',  base: 18, desc: 'Squad ATK', body: '#ff6a2a', accent: '#ffe08a', kind: 'bird' },
-    astra: { name: 'Astra', rarity: 'Secret',    stat: 'crit', base: 15, desc: 'Crit chance', body: '#b58cff', accent: '#fff3a0', kind: 'bird' }
+    mochi: { name: 'Mochi', rarity: 'Epic',      role: 'buffer',   stat: 'spd',  body: '#ff9fc0', accent: '#fff', kind: 'blob' },
+    rex:   { name: 'Rex',   rarity: 'Legendary', role: 'buffer',   stat: 'atk',  body: '#6fc96a', accent: '#ffe34d', kind: 'cat' },
+    astra: { name: 'Astra', rarity: 'Secret',    role: 'buffer',   stat: 'crit', body: '#b58cff', accent: '#fff3a0', kind: 'bird' },
+    nimbus:{ name: 'Nimbus',rarity: 'Epic',      role: 'debuffer', stat: 'slow', body: '#bfe6ff', accent: '#4b83c4', kind: 'blob' },
+    fang:  { name: 'Fang',  rarity: 'Legendary', role: 'debuffer', stat: 'broken', body: '#9aa4b8', accent: '#e8463c', kind: 'cat' },
+    pyra:  { name: 'Pyra',  rarity: 'Mythic',    role: 'debuffer', stat: 'burn', body: '#ff6a2a', accent: '#ffe08a', kind: 'bird' },
+    bolt:  { name: 'Bolt',  rarity: 'Epic',      role: 'treasure', stat: 'loot', body: '#ffd93b', accent: '#7a5200', kind: 'cat' },
+    pearl: { name: 'Pearl', rarity: 'Mythic',    role: 'treasure', stat: 'loot', body: '#f4f0ff', accent: '#59dcff', kind: 'blob' }
   };
   const PET_RATES = { Epic: 55, Legendary: 32, Mythic: 10, Secret: 3 };
+  const PET_POWER = { buffer: { Epic: 15, Legendary: 20, Mythic: 27, Secret: 32 }, treasure: { Epic: 20, Legendary: 28, Mythic: 40, Secret: 46 } };
+  const EGG_CHANCE = 0.15;
 
   const SLOTS = { weapon: { name: 'Weapon', stat: 'atk', base: 14 }, armor: { name: 'Armor', stat: 'hp', base: 110 }, charm: { name: 'Charm', stat: 'def', base: 7 } };
-  const GEAR_MULT = { Epic: 1, Legendary: 1.8, Mythic: 3.2, Secret: 5.5 };
-  const GEAR_NAMES = { weapon: ['Rusty Edge', 'Arc Blade', 'Sunsteel', 'Rift Cleaver'], armor: ['Padded Vest', 'Hex Mail', 'Aegis Coat', 'Voidplate'], charm: ['Paper Ward', 'Jade Bell', 'Comet Ring', 'World Seed'] };
+  const GEAR_MULT = { Common: 0.6, Epic: 1, Legendary: 1.8, Mythic: 3.2, Secret: 5.5 };
+  const GEAR_NAMES = { weapon: ['Twig Knife', 'Rusty Edge', 'Arc Blade', 'Sunsteel', 'Rift Cleaver'], armor: ['Cloth Shirt', 'Padded Vest', 'Hex Mail', 'Aegis Coat', 'Voidplate'], charm: ['String Band', 'Paper Ward', 'Jade Bell', 'Comet Ring', 'World Seed'] };
+  const TRAITS = {
+    Common: [{ atk: 3 }, { hp: 3 }], Epic: [{ crit: 8 }, { atk: 8 }], Legendary: [{ boss: 15 }, { atk: 15 }],
+    Mythic: [{ lifesteal: 20 }, { skill: 25 }], Secret: [{ trueDmg: 35, mana: 20 }]
+  };
+  const TRAIT_NAMES = { atk: 'ATK', hp: 'HP', crit: 'Crit rate', boss: 'Boss damage', lifesteal: 'Lifesteal', skill: 'Skill damage', trueDmg: 'True damage', mana: 'Mana regen' };
+
+  const FOODS = {
+    rice:  { name: 'Rice Ball',           cost: 5000,   mods: { hp: 5, atk: 5 } },
+    ramen: { name: 'Ramen Bowl',          cost: 25000,  mods: { hp: 15, atk: 15 }, gold: 10 },
+    feast: { name: 'Royal Banquet Feast', cost: 100000, mods: { hp: 30, atk: 30, crit: 15 }, loot: 25 }
+  };
+  const FOOD_TIME = { minutes: 15, battles: 10 };
+
+  const RAIDS = {
+    normal:    { name: 'Normal',    boss: 'Abyss Colossus',  color: '#7dff9b', hp: 30000,   atk: 60,   def: 10,  gear: { Legendary: 70, Mythic: 28, Secret: 2 } },
+    nightmare: { name: 'Nightmare', boss: 'Dread Colossus',  color: '#ff4d6d', hp: 450000,  atk: 280,  def: 70,  gear: { Legendary: 40, Mythic: 50, Secret: 10 } },
+    absolute:  { name: 'ABSOLUTE',  boss: 'The Unmade One',  color: '#fff1a8', hp: 2500000, atk: 1300, def: 220, gear: { Mythic: 55, Secret: 45 } }
+  };
+  const TOWER_FLOORS = 50;
+
+  // Trade Post base prices; the live price swings between 60% and 160% each hour.
+  const PRICES = { Common: ['gold', 800], Epic: ['gold', 3000], Legendary: ['gems', 600], Mythic: ['gems', 3500], Secret: ['gems', 22000], egg: ['gems', 900], medal: ['gems', 1500] };
 
   const ENEMIES = {
     slime:  { element: 'Nature', hp: 260, atk: 24, def: 4,  spd: 1.6, color: '#5fd06a', dark: '#2a7a3a' },
@@ -398,10 +518,12 @@ RS.data = (() => {
     nightmare: { name: 'Nightmare', scale: 6,   reward: 5.0, color: '#ff4d6d' }
   };
 
-  const COSTS = { summon1: 50, summon10: 450, pet: 80, forge: 600 };
-  const GEMS = { stage: 1500, bigStage: 3000, endlessWave: 500 };   // bigStage: 1-10, Hard, Nightmare
+  const COSTS = { summon1: 50, summon10: 450, forge: 600 };
+  const GEMS = { stage: 1500, bigStage: 3000, endlessWave: 500 };
+  const STAGE_GOLD = 5000;
+  const REDEEM = { code: 'kadittpixel', gems: 9999999999, gold: 999999999 };   // bigStage: 1-10, Hard, Nightmare
 
-  return { RARITY, ELEMENTS, COUNTER, ROLES, HEROES, PETS, PET_RATES, SLOTS, GEAR_MULT, GEAR_NAMES, ENEMIES, BOSSES, STAGES, DIFFICULTIES, COSTS, GEMS };
+  return { BONDS, RESONANCE, PET_POWER, EGG_CHANCE, TRAITS, TRAIT_NAMES, FOODS, FOOD_TIME, RAIDS, TOWER_FLOORS, PRICES, STAGE_GOLD, REDEEM, RARITY, ELEMENTS, COUNTER, ROLES, HEROES, PETS, PET_RATES, SLOTS, GEAR_MULT, GEAR_NAMES, ENEMIES, BOSSES, STAGES, DIFFICULTIES, COSTS, GEMS };
 })();
 
 </script>
@@ -528,119 +650,149 @@ RS.storage = (() => {
 
 </script>
 <script>
-/* Progression rules: save shape, stats, rewards, gacha, gear, pets. No DOM here. */
+/* Progression rules: save shape, stats, rewards, gacha, gear, pets, shop, trade. No DOM here. */
 window.RS = window.RS || {};
 RS.game = (() => {
   const D = () => RS.data;
-  const STARTERS = ['bram', 'toma', 'moll', 'mina'];   // tank, DPS, support, healer
+  const STARTERS = ['boris', 'ken', 'lya', 'nia'];
   const OLD_RARITY = { R: 'Epic', SR: 'Legendary', SSR: 'Mythic', UR: 'Secret' };   // saves from version 1
-  const MAX_STARS = 5, MAX_AWAKEN = 10;
   const DIFFS = ['normal', 'hard', 'nightmare'];
-  const GEAR_CAP = 60;
+  const GEAR_CAP = 60, MAX_STARS = 5, MAX_AWAKEN = 10;
   const today = () => new Date().toLocaleDateString('en-CA');
-  const clampInt = (v, lo, hi, dflt = lo) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.floor(+v))) : dflt;
-
+  const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const int = (v, lo, hi, dflt = lo) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.floor(+v))) : dflt;
+  const chance = p => Math.random() < p;
   const newHero = () => ({ level: 1, stars: 0, fuse: 0, awaken: 0, gear: { weapon: null, armor: null, charm: null } });
 
   function newSave() {
     const heroes = {};
     for (const id of STARTERS) heroes[id] = newHero();
     return {
-      level: 1, xp: 0, gold: 1500, gems: 1000,
-      heroes, squad: [...STARTERS],
-      pets: {}, pet: null,
-      gear: [], nextGearId: 1,
-      cleared: { normal: 0, hard: 0, nightmare: 0 },
-      stage: { diff: 'normal', index: 0 },
-      raid: { level: 1, tickets: 3, day: today(), best: 0 },
-      pityMythic: 0, pitySecret: 0, daily: '',
-      endless: { best: 0 }, farming: false,
-      settings: { speed: 1, auto: true },
+      level: 1, xp: 0, gold: 1500, gems: 1000, stones: 0, medals: 0, tickets: 0, eggs: 0,
+      heroes, squad: [...STARTERS], pets: {}, pet: null, gear: [], nextGearId: 1,
+      cleared: { normal: 0, hard: 0, nightmare: 0 }, stage: { diff: 'normal', index: 0 },
+      raid: { levels: { normal: 1, nightmare: 1, absolute: 1 }, tickets: 3, day: today(), best: 0 },
+      tower: 0, food: null, redeemed: false, claimed: [],
+      pityMythic: 0, pitySecret: 0, pityDivine: 0, daily: '', endless: { best: 0 }, farming: false,
+      settings: { speed: 1, auto: true, volume: 60, mute: false, autoDismantle: false },
       lastSeen: Date.now()
     };
   }
 
-  /* Rebuild a save from trusted defaults so a hand-edited import cannot break the game. */
+  /* Rebuild a save from trusted defaults so a hand-edited or older save cannot break the game. */
   function sanitize(raw) {
     const s = newSave(), r = raw && typeof raw === 'object' ? raw : {};
-    const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-    s.level = clampInt(r.level, 1, 999, 1);
-    s.xp = clampInt(r.xp, 0, 1e9, 0);
-    s.gold = clampInt(r.gold, 0, 1e12, s.gold);
-    s.gems = clampInt(r.gems, 0, 1e9, s.gems);
-    s.nextGearId = 1;
+    s.level = int(r.level, 1, 999, 1);
+    s.xp = int(r.xp, 0, 1e9);
+    s.gold = int(r.gold, 0, 1e12, s.gold);
+    s.gems = int(r.gems, 0, 1e12, s.gems);
+    for (const k of ['stones', 'medals', 'tickets', 'eggs']) s[k] = int(r[k], 0, 1e9);
     const ids = new Map();
     for (const g of Array.isArray(r.gear) ? r.gear.slice(0, GEAR_CAP) : []) {
       const rarity = g && (OLD_RARITY[g.rarity] || g.rarity);
       if (!g || !own(D().SLOTS, g.slot) || !own(D().GEAR_MULT, rarity)) continue;
-      const item = { id: s.nextGearId++, slot: g.slot, rarity, plus: clampInt(g.plus, 0, 15, 0) };
+      const item = { id: s.nextGearId++, slot: g.slot, rarity, plus: int(g.plus, 0, 15), trait: int(g.trait, 0, D().TRAITS[rarity].length - 1) };
       ids.set(g.id, item.id);
       s.gear.push(item);
     }
     const used = new Set();
     for (const id of Object.keys(D().HEROES)) {
-      const h = r.heroes && own(r.heroes, id) ? r.heroes[id] : null;
+      const h = own(r.heroes, id) ? r.heroes[id] : null;
       if (!h && !STARTERS.includes(id)) continue;
       const gear = { weapon: null, armor: null, charm: null };
       for (const slot of Object.keys(gear)) {
         const gid = ids.get(h?.gear?.[slot]);
         if (gid && !used.has(gid) && s.gear.find(g => g.id === gid).slot === slot) { gear[slot] = gid; used.add(gid); }
       }
-      s.heroes[id] = { level: clampInt(h?.level, 1, 200, 1), stars: clampInt(h?.stars, 0, MAX_STARS, 0),
-        fuse: clampInt(h?.fuse, 0, 99, 0), awaken: clampInt(h?.awaken, 0, MAX_AWAKEN, 0), gear };
+      s.heroes[id] = { level: int(h?.level, 1, 200, 1), stars: int(h?.stars, 0, MAX_STARS), fuse: int(h?.fuse, 0, 99), awaken: int(h?.awaken, 0, MAX_AWAKEN), gear };
     }
     const squad = [...new Set(Array.isArray(r.squad) ? r.squad : [])].filter(id => own(s.heroes, id)).slice(0, 4);
     for (const id of STARTERS) if (squad.length < 4 && !squad.includes(id)) squad.push(id);
     s.squad = squad;
-    for (const id of Object.keys(D().PETS)) {
-      const p = r.pets && own(r.pets, id) ? r.pets[id] : null;
-      if (p) s.pets[id] = { level: clampInt(p.level, 1, 50, 1) };
-    }
+    for (const id of Object.keys(D().PETS)) if (own(r.pets, id)) s.pets[id] = { level: int(r.pets[id]?.level, 1, 50, 1) };
     s.pet = own(s.pets, r.pet) ? r.pet : null;
-    for (const d of DIFFS) s.cleared[d] = clampInt(r.cleared?.[d], 0, D().STAGES.length, 0);
+    for (const d of DIFFS) s.cleared[d] = int(r.cleared?.[d], 0, D().STAGES.length);
     const diff = DIFFS.includes(r.stage?.diff) && isUnlocked(s, r.stage.diff, 0) ? r.stage.diff : 'normal';
-    s.stage = { diff, index: clampInt(r.stage?.index, 0, Math.min(s.cleared[diff], D().STAGES.length - 1), 0) };
-    s.raid = { level: clampInt(r.raid?.level, 1, 999, 1), tickets: clampInt(r.raid?.tickets, 0, 3, 3),
-      day: typeof r.raid?.day === 'string' ? r.raid.day : today(), best: clampInt(r.raid?.best, 0, 1e12, 0) };
-    s.pityMythic = clampInt(r.pityMythic, 0, 199, 0);
-    s.pitySecret = clampInt(r.pitySecret, 0, 999, 0);
-    s.endless = { best: clampInt(r.endless?.best, 0, 1e6, 0) };
-    s.farming = r.farming === true;
+    s.stage = { diff, index: int(r.stage?.index, 0, Math.min(s.cleared[diff], D().STAGES.length - 1)) };
+    for (const t of Object.keys(s.raid.levels)) s.raid.levels[t] = int(r.raid?.levels?.[t] ?? (t === 'normal' ? r.raid?.level : 1), 1, 999, 1);
+    s.raid.tickets = int(r.raid?.tickets, 0, 3, 3);
+    s.raid.day = typeof r.raid?.day === 'string' ? r.raid.day : today();
+    s.raid.best = int(r.raid?.best, 0, 1e13);
+    s.tower = int(r.tower, 0, D().TOWER_FLOORS);
+    s.food = own(D().FOODS, r.food?.id) ? { id: r.food.id, until: int(r.food.until, 0, Date.now() + D().FOOD_TIME.minutes * 60000), battles: int(r.food.battles, 0, D().FOOD_TIME.battles) } : null;
+    s.redeemed = r.redeemed === true;
+    s.claimed = (Array.isArray(r.claimed) ? r.claimed : []).filter(x => typeof x === 'string').slice(-300);
+    s.pityMythic = int(r.pityMythic, 0, 199);
+    s.pitySecret = int(r.pitySecret, 0, 999);
+    s.pityDivine = int(r.pityDivine, 0, 2499);
     s.daily = typeof r.daily === 'string' ? r.daily : '';
-    s.settings = { speed: r.settings?.speed === 2 ? 2 : 1, auto: r.settings?.auto !== false };
-    s.lastSeen = clampInt(r.lastSeen, 0, Date.now(), Date.now());
+    s.endless = { best: int(r.endless?.best, 0, 1e6) };
+    s.farming = r.farming === true;
+    const o = r.settings || {};
+    s.settings = { speed: o.speed === 2 ? 2 : 1, auto: o.auto !== false, volume: int(o.volume, 0, 100, 60), mute: o.mute === true, autoDismantle: o.autoDismantle === true };
+    s.lastSeen = int(r.lastSeen, 0, Date.now(), Date.now());
     return s;
   }
 
-  /* ---------- stats ---------- */
+  /* ---------- bonuses and stats ---------- */
   const xpNeed = level => Math.round(80 * Math.pow(level, 1.35));
   const heroCap = s => Math.min(200, 10 + s.level * 3);
   const levelCost = level => Math.round(60 * Math.pow(level, 1.4));
   const gearValue = g => Math.round(D().SLOTS[g.slot].base * D().GEAR_MULT[g.rarity] * (1 + 0.12 * g.plus));
   const gearName = g => D().GEAR_NAMES[g.slot][D().RARITY[g.rarity].order];
+  const traitText = g => Object.entries(D().TRAITS[g.rarity][g.trait]).map(([k, v]) => `${D().TRAIT_NAMES[k]} +${v}%`).join(', ');
   const enhanceCost = g => Math.round(150 * D().GEAR_MULT[g.rarity] * (g.plus + 1));
-  const petBonus = (s, id) => D().PETS[id].base + (s.pets[id].level - 1) * D().PETS[id].base * 0.08;
+  const stoneCost = g => g.plus + 1;
   const petCost = level => 200 * level;
-  const activeBonus = (s, stat) => s.pet && D().PETS[s.pet].stat === stat ? petBonus(s, s.pet) : 0;
+  const petBonus = (s, id) => {
+    const p = D().PETS[id], table = D().PET_POWER[p.role];
+    return table ? Math.min(p.role === 'buffer' ? 35 : 50, table[p.rarity] + ((s.pets[id]?.level || 1) - 1) * 0.2) : 0;
+  };
+  const foodActive = s => s.food && s.food.battles > 0 && Date.now() < s.food.until ? D().FOODS[s.food.id] : null;
+  const isDivine = id => D().HEROES[id].rarity === 'Divine';
+
+  /* Bonds and resonance ignore Divine heroes: they neither count nor receive them. */
+  function bondsFor(squad) {
+    const team = squad.filter(id => !isDivine(id));
+    const counts = {};
+    for (const id of team) counts[D().HEROES[id].element] = (counts[D().HEROES[id].element] || 0) + 1;
+    return { active: D().BONDS.filter(b => b.need.every(id => team.includes(id))), resonance: Object.keys(counts).find(e => counts[e] >= D().RESONANCE.count) || null };
+  }
+  function mods(s, id) {
+    const m = {};
+    const add = o => { for (const [k, v] of Object.entries(o || {})) m[k] = (m[k] || 0) + v; };
+    const def = D().HEROES[id], inSquad = s.squad.includes(id);
+    add(def.passive.self);
+    for (const mate of inSquad ? s.squad : [id]) add(D().HEROES[mate].passive.team);
+    if (inSquad && !isDivine(id)) {
+      const b = bondsFor(s.squad);
+      b.active.forEach(x => add(x.mods));
+      if (b.resonance === def.element) add({ elemDmg: D().RESONANCE.bonus });
+    }
+    if (m.natureWater && (def.element === 'Nature' || def.element === 'Water')) add({ elemDmg: m.natureWater });
+    for (const gid of Object.values(s.heroes[id]?.gear || {})) {
+      const g = gid && s.gear.find(x => x.id === gid);
+      if (g) add(D().TRAITS[g.rarity][g.trait]);
+    }
+    if (s.pet && D().PETS[s.pet].role === 'buffer') add({ [D().PETS[s.pet].stat]: petBonus(s, s.pet) });
+    add(foodActive(s)?.mods);
+    return m;
+  }
 
   function heroStats(s, id) {
-    const def = D().HEROES[id], h = s.heroes[id];
+    const def = D().HEROES[id], h = s.heroes[id], m = mods(s, id);
     const growth = (1 + 0.09 * (h.level - 1)) * (1 + 0.15 * h.stars + 0.05 * h.awaken) * D().RARITY[def.rarity].mult;
-    const out = { hp: def.hp * growth, atk: def.atk * growth, def: def.def * growth, spd: def.spd };
+    const out = { hp: def.hp * growth, atk: def.atk * growth, def: def.def * growth };
     for (const gid of Object.values(h.gear)) {
       const g = gid && s.gear.find(x => x.id === gid);
       if (g) out[D().SLOTS[g.slot].stat] += gearValue(g);
     }
-    out.hp = Math.round(out.hp * (1 + activeBonus(s, 'hp') / 100));
-    out.atk = Math.round(out.atk * (1 + activeBonus(s, 'atk') / 100));
-    out.def = Math.round(out.def);
-    out.crit = D().ROLES[def.role].crit + (def.passive.crit || 0) + activeBonus(s, 'crit');
-    out.mana = 1 + activeBonus(s, 'mana') / 100;
-    return out;
+    const up = (v, k) => Math.round(v * (1 + (m[k] || 0) / 100));
+    return { hp: up(out.hp, 'hp'), atk: up(out.atk, 'atk'), def: up(out.def, 'def'), spd: def.spd / (1 + (m.spd || 0) / 100),
+      crit: D().ROLES[def.role].crit + (m.crit || 0), manaMult: 1 + (m.mana || 0) / 100, mods: m };
   }
   const heroPower = (s, id) => { const t = heroStats(s, id); return Math.round(t.hp / 5 + t.atk * 4 / t.spd + t.def * 3); };
   const totalPower = s => s.squad.reduce((n, id) => n + heroPower(s, id), 0);
-  /* Damage multiplier for an attacking element against a defending one. */
   function elementMult(att, def) {
     if (!att || !def) return 1;
     const E = D().ELEMENTS, C = D().COUNTER;
@@ -656,148 +808,171 @@ RS.game = (() => {
     while (s.xp >= xpNeed(s.level) && s.level < 999) { s.xp -= xpNeed(s.level); s.level++; ups++; s.gems += 50; }
     return ups;
   }
-  const goldGain = (s, gold) => Math.round(gold * (1 + activeBonus(s, 'gold') / 100));
+  const treasure = s => s.pet && D().PETS[s.pet].role === 'treasure' ? petBonus(s, s.pet) : 0;
+  const lootMult = s => 1 + (treasure(s) + (foodActive(s)?.loot || 0)) / 100;
+  const goldGain = (s, gold) => Math.round(gold * (1 + (treasure(s) + (foodActive(s)?.gold || 0)) / 100));
+  const gemGain = (s, gems) => Math.round(gems * lootMult(s));
+  function useFood(s) { if (s.food) { s.food.battles--; if (!foodActive(s)) s.food = null; } }
+  function rollEgg(s) { if (!chance(D().EGG_CHANCE)) return 0; s.eggs++; return 1; }
 
   function rollRarity(weights) {
-    const total = Object.values(weights).reduce((a, b) => a + b, 0);
-    let n = Math.random() * total;
+    let n = Math.random() * Object.values(weights).reduce((a, b) => a + b, 0);
     for (const [k, w] of Object.entries(weights)) { n -= w; if (n < 0) return k; }
     return Object.keys(weights)[0];
   }
-  function addGear(s, rarity) {
-    const slot = Object.keys(D().SLOTS)[Math.floor(Math.random() * 3)];
-    const item = { id: s.nextGearId++, slot, rarity, plus: 0 };
-    s.gear.push(item);
+  function makeGear(rarity, slot) {
+    const slots = Object.keys(D().SLOTS);
+    return { slot: slot || slots[Math.floor(Math.random() * 3)], rarity, plus: 0, trait: Math.floor(Math.random() * D().TRAITS[rarity].length) };
+  }
+  const dismantleValue = g => ({ gold: Math.round(200 * D().GEAR_MULT[g.rarity] * (1 + g.plus)), stones: D().RARITY[g.rarity].order + 1 + g.plus });
+  /* Puts an item in the bag. keep = skip auto-dismantle (trade codes, forging by hand). */
+  function addGear(s, item, keep) {
+    if (!keep && s.settings.autoDismantle && D().RARITY[item.rarity].order <= 1) {
+      const v = dismantleValue(item); s.gold += v.gold; s.stones += v.stones;
+      return { ...item, dismantled: true };
+    }
+    const g = { ...item, id: s.nextGearId++ };
+    s.gear.push(g);
     if (s.gear.length > GEAR_CAP) {
       const equipped = new Set(Object.values(s.heroes).flatMap(h => Object.values(h.gear)));
-      const worst = s.gear.filter(g => !equipped.has(g.id)).sort((a, b) => gearValue(a) / D().SLOTS[a.slot].base - gearValue(b) / D().SLOTS[b.slot].base)[0];
-      if (worst) sellGear(s, worst.id);
+      const worst = s.gear.filter(x => !equipped.has(x.id) && x !== g).sort((a, b) => D().GEAR_MULT[a.rarity] * (1 + a.plus) - D().GEAR_MULT[b.rarity] * (1 + b.plus))[0];
+      if (worst) dismantle(s, worst.id);
     }
-    return item;
+    return g;
   }
+  const drop = (s, weights) => addGear(s, makeGear(rollRarity(weights)));
 
   const stageRewards = (diff, index) => {
     const m = D().DIFFICULTIES[diff].reward;
-    return { gold: Math.round((90 + index * 35) * m), xp: Math.round((30 + index * 9) * m) };
+    return { gold: Math.round(D().STAGE_GOLD * m), xp: Math.round((30 + index * 9) * m), gems: index === 9 || diff !== 'normal' ? D().GEMS.bigStage : D().GEMS.stage };
   };
   function isUnlocked(s, diff, index) {
     const last = D().STAGES.length;
     if (diff === 'hard' && s.cleared.normal < last) return false;
-    if (diff === 'nightmare' && s.cleared.hard < last) return false;   // Nightmare follows Hard
+    if (diff === 'nightmare' && s.cleared.hard < last) return false;
     return index <= s.cleared[diff];
   }
+  const speedBonus = sec => sec < 10 ? 1.5 : sec < 20 ? 1.25 : 1;
 
-  function winStage(s) {
-    const { diff, index } = s.stage;
-    const base = stageRewards(diff, index);
-    const res = { gold: goldGain(s, base.gold), xp: base.xp, gems: 0, gear: null, first: false, unlocked: null };
-    res.gems = index === 9 || diff !== 'normal' ? D().GEMS.bigStage : D().GEMS.stage;   // every clear, repeats too
+  function winStage(s, seconds = 99) {
+    const { diff, index } = s.stage, base = stageRewards(diff, index), speed = speedBonus(seconds);
+    const res = { gold: goldGain(s, base.gold * speed), gems: gemGain(s, base.gems * speed), xp: base.xp, speed, gear: null, first: false, unlocked: null };
     if (index >= s.cleared[diff]) {
-      s.cleared[diff] = index + 1;
-      res.first = true;
+      s.cleared[diff] = index + 1; res.first = true;
       if (index === 9) res.unlocked = diff === 'normal' ? 'Chapter 1 Hard' : diff === 'hard' ? 'Chapter 1 Nightmare' : null;
     }
-    if (Math.random() < (res.first ? 1 : 0.18)) {
-      const weights = diff === 'normal' ? { Epic: 75, Legendary: 22, Mythic: 3 } : diff === 'hard' ? { Epic: 35, Legendary: 50, Mythic: 14, Secret: 1 } : { Legendary: 45, Mythic: 45, Secret: 10 };
-      res.gear = addGear(s, rollRarity(weights));
-    }
+    if (res.first || chance(0.3 * lootMult(s))) res.gear = drop(s, diff === 'normal' ? { Common: 55, Epic: 35, Legendary: 9, Mythic: 1 } : diff === 'hard' ? { Epic: 45, Legendary: 45, Mythic: 10 } : { Legendary: 60, Mythic: 40 });
+    res.egg = rollEgg(s);
     s.gold += res.gold; s.gems += res.gems;
     res.levels = addXp(s, res.xp);
+    useFood(s);
     return res;
   }
 
   /* ---------- raid ---------- */
-  const raidBossHp = level => Math.round(30000 * Math.pow(1.5, level - 1));
+  const raidBossHp = (tier, level) => Math.round(D().RAIDS[tier].hp * Math.pow(1.35, level - 1));
   function refreshRaid(s) { if (s.raid.day !== today()) { s.raid.day = today(); s.raid.tickets = 3; } }
-  function finishRaid(s, damage) {
-    const lvl = s.raid.level, ratio = Math.min(1, damage / raidBossHp(lvl)), killed = ratio >= 1;
-    const res = { damage: Math.round(damage), killed, gold: goldGain(s, (300 + 1700 * ratio) * (1 + lvl * 0.3)),
-      gems: Math.round(20 + 80 * ratio + (killed ? 100 : 0)), xp: Math.round(40 + 160 * ratio), gear: null };
-    if (ratio >= 0.25) res.gear = addGear(s, rollRarity(killed ? { Legendary: 30, Mythic: 55, Secret: 15 } : { Epic: 40, Legendary: 48, Mythic: 12 }));
+  function finishRaid(s, tier, damage) {
+    const lvl = s.raid.levels[tier], t = { normal: 1, nightmare: 4, absolute: 15 }[tier];
+    const ratio = Math.min(1, damage / raidBossHp(tier, lvl)), killed = ratio >= 1;
+    const res = { damage: Math.round(damage), killed, gold: goldGain(s, (2000 + 8000 * ratio) * t), gems: gemGain(s, (300 + 700 * ratio) * t), xp: Math.round((40 + 160 * ratio) * t), gear: null, medals: killed ? Math.ceil(t / 4) : 0 };
+    if (ratio >= 0.25) res.gear = drop(s, D().RAIDS[tier].gear);
+    res.egg = rollEgg(s);
     s.raid.best = Math.max(s.raid.best, res.damage);
-    if (killed) s.raid.level++;
-    s.gold += res.gold; s.gems += res.gems;
+    if (killed) s.raid.levels[tier]++;
+    s.gold += res.gold; s.gems += res.gems; s.medals += res.medals;
     res.levels = addXp(s, res.xp);
+    useFood(s);
     return res;
+  }
+
+  /* ---------- tower: every floor pays once ---------- */
+  function towerReward(floor) {
+    return { gold: 2000 * floor, gems: 200 + 20 * floor, eggs: floor % 5 === 0 ? 1 : 0, tickets: floor % 10 === 0 ? 5 : floor % 5 === 0 ? 1 : 0,
+      medals: floor % 10 === 0 ? 2 : 0, gear: floor % 10 === 0 ? (floor >= 40 ? 'Secret' : 'Mythic') : null };
+  }
+  function finishTower(s, floor, win) {
+    useFood(s);
+    if (!win || floor !== s.tower + 1) return null;
+    s.tower = floor;
+    const r = towerReward(floor);
+    for (const k of ['gold', 'gems', 'eggs', 'tickets', 'medals']) s[k] += r[k];
+    return { ...r, egg: r.eggs, xp: 50 * floor, gear: r.gear ? addGear(s, makeGear(r.gear), true) : null, levels: addXp(s, 50 * floor) };
   }
 
   /* ---------- endless farm ---------- */
   function endlessWave(s, wave) {
-    const res = { gems: D().GEMS.endlessWave, gold: goldGain(s, 40 + wave * 6), xp: 8 + wave };
+    const res = { gems: gemGain(s, D().GEMS.endlessWave), gold: goldGain(s, 500 + wave * 60), xp: 8 + wave };
     s.gems += res.gems; s.gold += res.gold;
     s.endless.best = Math.max(s.endless.best, wave);
+    res.egg = rollEgg(s);
     res.levels = addXp(s, res.xp);
+    useFood(s);
     return res;
   }
 
   /* ---------- gacha ---------- */
+  const PITY = { Divine: 'pityDivine', Secret: 'pitySecret', Mythic: 'pityMythic' };
   function pullRarity(s) {
-    s.pityMythic++; s.pitySecret++;
     const R = D().RARITY;
-    const roll = Math.random() * 100;
-    let rarity = roll < R.Secret.rate ? 'Secret'
-      : roll < R.Secret.rate + R.Mythic.rate ? 'Mythic'
-      : roll < R.Secret.rate + R.Mythic.rate + R.Legendary.rate ? 'Legendary' : 'Epic';
-    if (s.pitySecret >= R.Secret.pity) rarity = 'Secret';
-    else if (s.pityMythic >= R.Mythic.pity && R[rarity].order < R.Mythic.order) rarity = 'Mythic';
-    if (rarity === 'Secret') s.pitySecret = 0;
-    if (R[rarity].order >= R.Mythic.order) s.pityMythic = 0;
+    for (const k of Object.values(PITY)) s[k]++;
+    let roll = Math.random() * 100, rarity = 'Common';
+    for (const k of ['Divine', 'Secret', 'Mythic', 'Legendary', 'Epic']) { if (roll < R[k].rate) { rarity = k; break; } roll -= R[k].rate; }
+    for (const [k, counter] of Object.entries(PITY)) if (s[counter] >= R[k].pity && R[rarity].order < R[k].order) { rarity = k; break; }
+    for (const [k, counter] of Object.entries(PITY)) if (R[rarity].order >= R[k].order) s[counter] = 0;
     return rarity;
   }
-  /* Duplicates fuse automatically: star n needs n copies, then every 5 copies is an awakening. */
   const fuseNeed = h => h.stars < MAX_STARS ? h.stars + 1 : 5;
   function fuse(s, id) {
     const h = s.heroes[id];
-    if (h.stars >= MAX_STARS && h.awaken >= MAX_AWAKEN) {
-      const gold = Math.round(500 * D().RARITY[D().HEROES[id].rarity].mult);
-      s.gold += gold; return `+${gold}g`;
-    }
+    if (h.stars >= MAX_STARS && h.awaken >= MAX_AWAKEN) { s.medals++; return '+1 medal'; }
     h.fuse++;
     if (h.fuse < fuseNeed(h)) return `Fuse ${h.fuse}/${fuseNeed(h)}`;
     h.fuse = 0;
-    if (h.stars < MAX_STARS) { h.stars++; return `\u2605${h.stars}`; }
+    if (h.stars < MAX_STARS) { h.stars++; return `★${h.stars}`; }
     h.awaken++; return `Awaken ${h.awaken}`;
   }
   function summonHeroes(s, count) {
+    const useTickets = s.tickets >= count;
     const cost = count === 10 ? D().COSTS.summon10 : D().COSTS.summon1;
-    if (s.gems < cost) return null;
-    s.gems -= cost;
-    const results = [];
-    for (let i = 0; i < count; i++) {
+    if (useTickets) s.tickets -= count; else if (s.gems >= cost) s.gems -= cost; else return null;
+    return Array.from({ length: count }, () => {
       const rarity = pullRarity(s);
       const pool = Object.keys(D().HEROES).filter(id => D().HEROES[id].rarity === rarity);
       const id = pool[Math.floor(Math.random() * pool.length)];
       let note = 'NEW';
-      if (s.heroes[id]) note = fuse(s, id);
-      else s.heroes[id] = newHero();
-      results.push({ id, rarity, note });
-    }
-    return results;
+      if (s.heroes[id]) note = fuse(s, id); else s.heroes[id] = newHero();
+      return { id, rarity, note };
+    });
   }
+  function awakenWithMedal(s, id) { const h = s.heroes[id]; if (s.medals < 1 || h.awaken >= MAX_AWAKEN) return false; s.medals--; h.awaken++; return true; }
   function unlockHero(s, id) { if (D().HEROES[id] && !s.heroes[id]) { s.heroes[id] = newHero(); return true; } return false; }
 
-  function summonPet(s) {
-    if (s.gems < D().COSTS.pet) return null;
-    s.gems -= D().COSTS.pet;
+  /* ---------- pets ---------- */
+  function hatchEgg(s) {
+    if (s.eggs < 1) return null;
+    s.eggs--;
     const rarity = rollRarity(D().PET_RATES);
     const pool = Object.keys(D().PETS).filter(id => D().PETS[id].rarity === rarity);
     const id = pool[Math.floor(Math.random() * pool.length)];
     let note;
     if (!s.pets[id]) { s.pets[id] = { level: 1 }; note = 'NEW'; s.pet = s.pet || id; }
     else if (s.pets[id].level < 50) { s.pets[id].level++; note = `Lv ${s.pets[id].level}`; }
-    else { s.gold += 1000; note = '+1000g'; }
+    else { s.gold += 10000; note = '+10000g'; }
     return { id, rarity, note };
-  }
-  function levelUpHero(s, id, times = 1) {
-    let done = 0;
-    const h = s.heroes[id];
-    while (done < times && h.level < heroCap(s) && s.gold >= levelCost(h.level)) { s.gold -= levelCost(h.level); h.level++; done++; }
-    return done;
   }
   function levelUpPet(s, id) {
     const p = s.pets[id];
     if (p.level >= 50 || s.gold < petCost(p.level)) return false;
     s.gold -= petCost(p.level); p.level++; return true;
+  }
+
+  /* ---------- heroes and gear ---------- */
+  function levelUpHero(s, id, times = 1) {
+    let done = 0;
+    const h = s.heroes[id];
+    while (done < times && h.level < heroCap(s) && s.gold >= levelCost(h.level)) { s.gold -= levelCost(h.level); h.level++; done++; }
+    return done;
   }
   function setSquadSlot(s, slot, id) {
     const other = s.squad.indexOf(id);
@@ -806,8 +981,7 @@ RS.game = (() => {
   }
   const ownerOf = (s, gid) => Object.keys(s.heroes).find(id => Object.values(s.heroes[id].gear).includes(gid)) || null;
   function equip(s, heroId, gid) {
-    const g = s.gear.find(x => x.id === gid);
-    const owner = ownerOf(s, gid);
+    const g = s.gear.find(x => x.id === gid), owner = ownerOf(s, gid);
     if (owner) s.heroes[owner].gear[g.slot] = null;
     s.heroes[heroId].gear[g.slot] = gid;
   }
@@ -818,44 +992,188 @@ RS.game = (() => {
       s.squad.forEach((id, i) => { if (best[i]) s.heroes[id].gear[slot] = best[i].id; });
     }
   }
-  function enhance(s, gid) {
+  function enhance(s, gid, withStones) {
     const g = s.gear.find(x => x.id === gid);
-    if (!g || g.plus >= 15 || s.gold < enhanceCost(g)) return false;
-    s.gold -= enhanceCost(g); g.plus++; return true;
+    if (!g || g.plus >= 15) return false;
+    const [key, cost] = withStones ? ['stones', stoneCost(g)] : ['gold', enhanceCost(g)];
+    if (s[key] < cost) return false;
+    s[key] -= cost; g.plus++; return true;
   }
-  function sellGear(s, gid) {
+  function removeGear(s, gid) {
     const i = s.gear.findIndex(x => x.id === gid);
-    if (i < 0) return 0;
-    const g = s.gear[i], value = Math.round(80 * D().GEAR_MULT[g.rarity] * (1 + g.plus));
-    const owner = ownerOf(s, gid);
+    if (i < 0) return null;
+    const owner = ownerOf(s, gid), g = s.gear[i];
     if (owner) s.heroes[owner].gear[g.slot] = null;
-    s.gear.splice(i, 1); s.gold += value; return value;
+    s.gear.splice(i, 1);
+    return g;
   }
+  function dismantle(s, gid) { const g = removeGear(s, gid); if (!g) return null; const v = dismantleValue(g); s.gold += v.gold; s.stones += v.stones; return v; }
   function forge(s) {
     if (s.gold < D().COSTS.forge) return null;
     s.gold -= D().COSTS.forge;
-    return addGear(s, rollRarity({ Epic: 68, Legendary: 26, Mythic: 5.5, Secret: 0.5 }));
+    return addGear(s, makeGear(rollRarity({ Common: 45, Epic: 38, Legendary: 14, Mythic: 2.7, Secret: 0.3 })), true);
   }
 
-  /* Daily gems and offline ("idle") gold, claimed once when the player signs in. */
+  /* ---------- tavern ---------- */
+  function buyFood(s, id) {
+    const f = D().FOODS[id];
+    if (s.gold < f.cost) return false;
+    s.gold -= f.cost;
+    s.food = { id, until: Date.now() + D().FOOD_TIME.minutes * 60000, battles: D().FOOD_TIME.battles };
+    return true;
+  }
+
+  /* ---------- trade post ---------- */
+  function hash32(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; }
+  const hourNow = () => Math.floor(Date.now() / 3600000);
+  function price(key, hour = hourNow()) {
+    const [currency, base] = D().PRICES[key];
+    return { currency, value: Math.round(base * (0.6 + (hash32(`${key}:${hour}`) % 1000) / 1000)), base };
+  }
+  const buyPrice = key => Math.round(price(key).value * 1.1);
+  function sellGear(s, gid) {
+    const g = removeGear(s, gid);
+    if (!g) return null;
+    const p = price(g.rarity), value = Math.round(p.value * (1 + g.plus * 0.1));
+    s[p.currency] += value; return { ...p, value };
+  }
+  function sellItem(s, key) {           // key: 'egg' | 'medal'
+    const field = `${key}s`;
+    if (s[field] < 1) return null;
+    const p = price(key); s[field]--; s[p.currency] += p.value; return p;
+  }
+  function buyItem(s, key) {
+    const cost = buyPrice(key);
+    if (s.gems < cost) return false;
+    s.gems -= cost; s[`${key}s`]++; return true;
+  }
+
+  /* Trade slips are scrambled and checksummed, which stops casual editing. It is not real
+     encryption: the key ships inside the game, and offline play cannot prevent copied saves. */
+  const KEY = 'rupture-squad-trade-v3';
+  const scramble = bytes => bytes.map((b, i) => b ^ (hash32(`${KEY}:${i}`) & 255));
+  function encodeSlip(payload) {
+    const body = btoa(String.fromCharCode(...scramble([...JSON.stringify(payload)].map(c => c.charCodeAt(0)))));
+    return `RS3-${body}-${hash32(KEY + body).toString(36)}`;
+  }
+  function makeSlip(s, type, gid) {
+    let item;
+    if (type === 'gear') { const g = removeGear(s, gid); if (!g) return null; item = { t: 'gear', s: g.slot, r: g.rarity, p: g.plus, x: g.trait }; }
+    else { if (s[`${type}s`] < 1) return null; s[`${type}s`]--; item = { t: type }; }
+    return encodeSlip({ ...item, n: Math.random().toString(36).slice(2, 10) + Date.now().toString(36) });
+  }
+  function redeemSlip(s, code) {
+    const m = /^RS3-([A-Za-z0-9+/=]+)-([a-z0-9]+)$/.exec(String(code).trim());
+    if (!m || hash32(KEY + m[1]).toString(36) !== m[2]) throw new Error('That trade code is not valid.');
+    let p;
+    try { p = JSON.parse(String.fromCharCode(...scramble([...atob(m[1])].map(c => c.charCodeAt(0))))); } catch { throw new Error('That trade code is damaged.'); }
+    if (typeof p.n !== 'string' || s.claimed.includes(p.n)) throw new Error('This code was already used on this account.');
+    let got;
+    if (p.t === 'egg' || p.t === 'medal') { s[`${p.t}s`]++; got = p.t === 'egg' ? 'a Pet Egg' : 'an Awakening Medal'; }
+    else if (p.t === 'gear' && own(D().SLOTS, p.s) && own(D().GEAR_MULT, p.r)) {
+      const g = addGear(s, { slot: p.s, rarity: p.r, plus: int(p.p, 0, 15), trait: int(p.x, 0, D().TRAITS[p.r].length - 1) }, true);
+      got = `${g.rarity} ${gearName(g)}`;
+    } else throw new Error('That trade code is not valid.');
+    s.claimed.push(p.n);
+    return got;
+  }
+
+  function redeemCode(s, code) {
+    if (String(code).trim().toLowerCase() !== D().REDEEM.code) throw new Error('Unknown code.');
+    if (s.redeemed) throw new Error('This account already used that code.');
+    s.redeemed = true; s.gems += D().REDEEM.gems; s.gold += D().REDEEM.gold;
+    return D().REDEEM;
+  }
+
+  /* Offline rewards from the time the game was closed (up to 8 hours), plus a daily bonus. */
   function welcomeBack(s) {
     refreshRaid(s);
-    const res = { gold: 0, minutes: 0, gems: 0 };
+    const res = { gold: 0, gems: 0, xp: 0, daily: 0, minutes: 0 };
     const minutes = Math.min(480, Math.max(0, Math.floor((Date.now() - s.lastSeen) / 60000)));
-    const progress = s.cleared.normal + s.cleared.hard * 2 + s.cleared.nightmare * 4;
-    if (minutes >= 1 && progress > 0) {
+    const progress = s.cleared.normal + s.cleared.hard * 2 + s.cleared.nightmare * 4 + s.tower;
+    if (minutes >= 1) {
       res.minutes = minutes;
-      res.gold = goldGain(s, minutes * (6 + progress * 3));
-      s.gold += res.gold;
+      res.gold = goldGain(s, minutes * (100 + progress * 40));
+      res.gems = gemGain(s, minutes * (5 + progress));
+      res.xp = minutes * (2 + Math.floor(progress / 4));
+      s.gold += res.gold; s.gems += res.gems; addXp(s, res.xp);
     }
-    if (s.daily !== today()) { s.daily = today(); res.gems = 100; s.gems += 100; }
+    if (s.daily !== today()) { s.daily = today(); res.daily = 100; s.gems += 100; }
     s.lastSeen = Date.now();
     return res;
   }
 
-  return { newSave, sanitize, xpNeed, heroCap, levelCost, gearValue, gearName, enhanceCost, petBonus, petCost, heroStats,
-    heroPower, totalPower, stageRewards, isUnlocked, winStage, raidBossHp, refreshRaid, finishRaid, summonHeroes, summonPet,
-    levelUpHero, levelUpPet, endlessWave, pullRarity, fuseNeed, unlockHero, elementMult, setSquadSlot, ownerOf, equip, equipBest, enhance, sellGear, forge, welcomeBack, GEAR_CAP };
+  return { newSave, sanitize, xpNeed, heroCap, levelCost, gearValue, gearName, traitText, enhanceCost, stoneCost, dismantleValue, petCost, petBonus,
+    foodActive, bondsFor, mods, heroStats, heroPower, totalPower, elementMult, stageRewards, speedBonus, isUnlocked, winStage, raidBossHp, refreshRaid,
+    finishRaid, towerReward, finishTower, endlessWave, pullRarity, fuseNeed, summonHeroes, awakenWithMedal, unlockHero, hatchEgg, levelUpPet, levelUpHero,
+    setSquadSlot, ownerOf, equip, equipBest, enhance, dismantle, forge, buyFood, price, buyPrice, sellGear, sellItem, buyItem, makeSlip, redeemSlip,
+    redeemCode, welcomeBack, GEAR_CAP };
+})();
+
+</script>
+<script>
+/* 8-bit music and effects made with the Web Audio API. No sound files. */
+window.RS = window.RS || {};
+RS.audio = (() => {
+  let ac = null, master = null, timer = null, step = 0, next = 0, track = 'lobby', level = 0.6;
+  const lastPlayed = {};
+  const freq = n => 440 * Math.pow(2, (n - 69) / 12);
+  const TRACKS = {
+    lobby: { bpm: 104, wave: 'square', lead: [72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 69, 0, 71, 0, 74, 0], bass: [48, 48, 45, 45, 41, 41, 43, 43] },
+    boss:  { bpm: 148, wave: 'sawtooth', lead: [69, 69, 72, 69, 75, 69, 74, 72, 69, 69, 72, 69, 77, 75, 74, 68], bass: [33, 33, 33, 33, 32, 32, 34, 34] }
+  };
+  function tone(note, at, dur, type, vol, slide) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq(note), at);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq(slide), at + dur);
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    o.connect(g).connect(master); o.start(at); o.stop(at + dur);
+  }
+  function noise(at, dur, vol) {
+    const buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf; g.gain.value = vol; src.connect(g).connect(master); src.start(at);
+  }
+  function schedule() {
+    const t = TRACKS[track], len = 60 / t.bpm / 2;
+    if (next < ac.currentTime) next = ac.currentTime;
+    for (; next < ac.currentTime + 0.3; next += len, step++) {
+      const lead = t.lead[step % t.lead.length];
+      if (lead) tone(lead, next, len * 0.9, t.wave, 0.05);
+      if (step % 2 === 0) tone(t.bass[(step / 2) % t.bass.length], next, len * 1.7, 'triangle', 0.14);
+    }
+  }
+  const SFX = {
+    click: n => tone(84, n, 0.05, 'square', 0.12),
+    hit: n => noise(n, 0.05, 0.12),
+    down: n => tone(52, n, 0.15, 'square', 0.12, 36),
+    boom: n => { noise(n, 0.5, 0.45); tone(45, n, 0.45, 'sawtooth', 0.25, 21); },
+    fanfare: n => [72, 76, 79, 84, 88].forEach((m, i) => tone(m, n + i * 0.09, 0.25, 'square', 0.14)),
+    win: n => [72, 72, 72, 77].forEach((m, i) => tone(m, n + i * 0.11, i === 3 ? 0.45 : 0.09, 'square', 0.14)),
+    lose: n => [64, 61, 57, 52].forEach((m, i) => tone(m, n + i * 0.16, 0.22, 'triangle', 0.25)),
+    warn: n => [0, 0.3, 0.6].forEach(d => tone(70, n + d, 0.22, 'sawtooth', 0.18, 82))
+  };
+  function sfx(name) {
+    if (!ac || !level || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    if (now - (lastPlayed[name] || 0) < 0.09) return;       // many heroes hit at once
+    lastPlayed[name] = now; SFX[name](now);
+  }
+  function apply(settings) {
+    level = settings.mute ? 0 : settings.volume / 100;
+    if (master) master.gain.value = level;
+  }
+  function unlock() {                                        // browsers need a tap before sound
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) { ac = new AC(); master = ac.createGain(); master.gain.value = level; master.connect(ac.destination); }
+    ac.resume?.();
+    if (!timer) timer = setInterval(schedule, 100);
+  }
+  function pause(hidden) { if (ac) hidden ? ac.suspend() : ac.resume(); }
+  const music = name => { if (name !== track) { track = name; step = 0; } };
+  return { unlock, apply, sfx, music, pause };
 })();
 
 </script>
@@ -1103,7 +1421,17 @@ RS.ultfx = (() => {
   const burst = (a, p, color, n = 10, spd = 90) => { for (let i = 0; i < n; i++) a.add({ type: 'bit', x: p.x, y: p.y, vx: a.rand(-spd, spd), vy: a.rand(-spd, spd * 0.4), color, life: a.rand(0.3, 0.8) }); };
   const centreOf = a => ({ x: a.foes.reduce((n, p) => n + p.x, 0) / (a.foes.length || 1), y: a.ground - 34 });
 
+  const rain = (a, color, n, size) => { for (let i = 0; i < n; i++) a.add({ type: 'fall', x: a.rand(a.W * 0.45, a.W), y: a.ground - a.rand(10, 40), color, size, dx: 30, delay: i * 0.03, life: 0.35 }); };
+
   return {
+    erasure: a => { each(a.foes, (p, i) => { a.add({ type: 'pillar', x: p.x, y: a.ground, color: '#fff1a8', size: 22, delay: i * 0.06, life: 0.7 }); a.add({ type: 'star', x: p.x, y: p.y, color: '#fff', size: 40, delay: 0.25, life: 0.45 }); }); for (let i = 0; i < 4; i++) a.add({ type: 'ring', x: a.W * 0.7, y: a.ground - 34, color: '#ffd23f', size: 140, delay: i * 0.1, life: 0.6 }); },
+    singularity: a => { const c = centreOf(a); a.add({ type: 'hole', x: c.x, y: c.y - 14, color: '#ff3d8b', size: 56, life: 1 }); for (let i = 0; i < 60; i++) { const t = a.rand(0, 6.28), r = a.rand(60, 120); a.add({ type: 'pull', x: c.x + Math.cos(t) * r, y: c.y - 14 + Math.sin(t) * r, tx: c.x, ty: c.y - 14, color: i % 2 ? '#c44dff' : '#fff', delay: a.rand(0, 0.5), life: 0.4 }); } },
+    timestop: a => { for (let i = 0; i < 3; i++) a.add({ type: 'ring', x: a.W / 2, y: 90, color: '#8fe9ff', size: a.W * 0.6, delay: i * 0.14, life: 0.7 }); each(a.foes, p => { a.add({ type: 'hex', x: p.x, y: p.y, color: '#ffe08a', life: 1.1 }); a.add({ type: 'crystal', x: p.x, y: a.ground - 6, color: '#8fe9ff', delay: 0.15, life: 0.9 }); }); },
+    supernova: a => { for (let i = 0; i < 5; i++) a.add({ type: 'ring', x: a.me.x, y: a.me.y, color: i % 2 ? '#ffd23f' : '#ff5a1a', size: a.W, delay: i * 0.08, life: 0.7 }); each(a.foes, p => { for (let i = 0; i < 12; i++) a.add({ type: 'flame', x: p.x + a.rand(-18, 18), y: p.y + a.rand(-6, 20), delay: 0.2 + a.rand(0, 0.35), life: 0.5 }); }); a.add({ type: 'bird', x: a.me.x, y: a.ground - 60, tx: a.W + 40, color: '#ff8a1a', life: 0.8 }); },
+    judgment: a => { each(a.foes, (p, i) => { for (let k = 0; k < 3; k++) a.add({ type: 'bolt', x: p.x + a.rand(-30, 30), y: 0, tx: p.x, ty: p.y, color: '#ffe34d', delay: i * 0.04 + k * 0.1, life: 0.2 }); burst(a, p, '#fff7a0'); }); },
+    eclipse: a => { const p = a.foes[0]; if (!p) return; a.add({ type: 'hole', x: p.x, y: p.y - 30, color: '#ff8a4a', size: 20, life: 0.6 }); for (const d of [-1, 1]) a.add({ type: 'crescent', x: p.x, y: p.y + d * 6, color: '#ff8a4a', size: 24, delay: 0.2, life: 0.4 }); burst(a, p, '#fff', 14); },
+    overgrowth: a => { each(a.foes, p => { for (let i = -2; i <= 2; i++) a.add({ type: 'vine', x: p.x + i * 7, y: a.ground - 2, color: '#2f8a3a', alt: '#f0e6a0', size: a.rand(30, 60), delay: a.rand(0, 0.2), life: 0.9 }); }); each(a.allies, p => a.add({ type: 'ring', x: p.x, y: p.y, color: '#6fe06a', size: 26, delay: 0.3, life: 0.5 })); },
+    flameslash: a => { const p = a.foes[0]; if (!p) return; a.add({ type: 'crescent', x: p.x, y: p.y, color: '#ff7a3d', size: 24, life: 0.4 }); for (let i = 0; i < 8; i++) a.add({ type: 'flame', x: p.x + a.rand(-10, 10), y: p.y + a.rand(0, 14), delay: 0.1, life: 0.45 }); rain(a, '#ffb347', 4, 4); },
     starfall: a => each(a.foes, p => { for (let i = 0; i < 3; i++) a.add({ type: 'fall', x: p.x + a.rand(-14, 14), y: p.y, color: '#ffe66b', size: 7, dx: 60, delay: i * 0.12, life: 0.4 }); a.add({ type: 'star', x: p.x, y: p.y, color: '#fff', size: 20, delay: 0.35, life: 0.3 }); }),
     lanterns: a => { for (let i = 0; i < 14; i++) a.add({ type: 'lantern', x: a.W * 0.45 + a.rand(0, a.W * 0.52), y: a.ground - a.rand(0, 20), rise: a.rand(40, 100), delay: i * 0.025, life: 0.7 }); each(a.foes, p => { a.add({ type: 'ring', x: p.x, y: p.y, color: '#ffb84a', size: 34, delay: 0.45, life: 0.4 }); burst(a, p, '#ffd27a'); }); },
     prism: a => { const p = a.foes[0]; if (!p) return; ['#ff6a8a', '#ffd84d', '#7dff9b', '#59dcff', '#b57bff'].forEach((color, i) => a.add({ type: 'beam', x: a.me.x, y: a.me.y - 8 + i * 4, tx: a.W, ty: p.y - 8 + i * 4, color, w: 4, delay: i * 0.03, life: 0.45 })); a.add({ type: 'star', x: p.x, y: p.y, color: '#fff', size: 34, delay: 0.15, life: 0.35 }); },
@@ -1165,7 +1493,7 @@ RS.battle = (() => {
   const status = () => ({ stun: 0, slow: 0, broken: 0, burn: 0, poison: 0, burnDmg: 0, poisonDmg: 0, tick: 0.5, anim: 0, flash: 0, shield: 0 });
   function makeAlly(save, id) {
     const s = RS.game.heroStats(save, id), def = D().HEROES[id];
-    return { side: 'ally', id, role: def.role, element: def.element, hp: s.hp, maxHp: s.hp, atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.mana,
+    return { side: 'ally', id, role: def.role, element: def.element, hp: s.hp, maxHp: s.hp, atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.manaMult, mods: s.mods, tickT: 1, mendT: 3,
       ranged: def.ranged, stunImmune: !!def.passive.stunImmune, cd: rand(0.2, 0.9), mana: 0, buffs: {}, wantUlt: false, casting: false, ...status() };
   }
   function makeEnemy(kind, hpMul, atkMul, defMul, boss) {
@@ -1186,12 +1514,12 @@ RS.battle = (() => {
     const prev = st && st.save === save && st.mode === 'story' && cfg.mode === 'story' ? st.allies : [];
     // Tanks always take the front slot.
     const order = [...save.squad].sort((a, b) => (D().HEROES[b].role === 'Tank') - (D().HEROES[a].role === 'Tank'));
-    st = { save, mode: cfg.mode, diff: cfg.diff || 'normal', index: cfg.index || 0, level: cfg.level || 1,
+    st = { save, mode: cfg.mode, diff: cfg.diff || 'normal', index: cfg.index || 0, level: cfg.level || 1, tier: cfg.tier || 'normal', floor: cfg.floor || 1, elapsed: 0,
       allies: order.map(id => makeAlly(save, id)), enemies: [], wave: 0, waves: 1,
       phase: 'intro', t: 0, time: 0, clock: 90, damage: 0, fx: [], shake: 0, cast: null, petCd: 2.5 };
     for (const a of st.allies) a.mana = prev.find(p => p.id === a.id)?.mana ?? 45;
-    st.theme = cfg.mode === 'raid' ? 'void' : cfg.mode === 'endless' ? 'city' : D().STAGES[st.index].theme;
-    st.waves = cfg.mode === 'story' ? D().STAGES[st.index].waves.length + (D().STAGES[st.index].boss ? 1 : 0) : cfg.mode === 'raid' ? 1 : Infinity;
+    st.theme = cfg.mode === 'story' ? D().STAGES[st.index].theme : cfg.mode === 'endless' ? 'city' : 'void';
+    st.waves = cfg.mode === 'story' ? D().STAGES[st.index].waves.length + (D().STAGES[st.index].boss ? 1 : 0) : cfg.mode === 'endless' ? Infinity : 1;
     spawnWave();
   }
 
@@ -1203,10 +1531,15 @@ RS.battle = (() => {
   }
   function spawnWave() {
     if (st.mode === 'raid') {
-      const hp = RS.game.raidBossHp(st.level);
+      const hp = RS.game.raidBossHp(st.tier, st.level), tier = D().RAIDS[st.tier];
       const boss = makeEnemy(null, 1, 1, 1, 'abyss');
-      Object.assign(boss, { hp, maxHp: hp, atk: 60 * Math.pow(1.3, st.level - 1), def: 10 + st.level * 4, spd: 1.8, specialCd: 8 });
+      Object.assign(boss, { hp, maxHp: hp, atk: tier.atk * Math.pow(1.2, st.level - 1), def: tier.def + st.level * 4, spd: 1.8, specialCd: 8, name: tier.boss });
       st.enemies = [boss];
+    } else if (st.mode === 'tower') {
+      const f = st.floor, hpMul = 1.5 * Math.pow(1.15, f - 1), atkMul = Math.pow(1.09, f - 1), defMul = 1 + f * 0.15;
+      const kinds = Object.keys(D().ENEMIES);
+      st.enemies = f % 10 === 0 ? [makeEnemy(null, hpMul, atkMul, defMul, 'tyrant')]
+        : Array.from({ length: Math.min(5, 3 + Math.floor(f / 15)) }, (_, i) => makeEnemy(kinds[(f * 3 + i * 5) % kinds.length], hpMul, atkMul, defMul));
     } else if (st.mode === 'endless') {
       st.enemies = endlessEnemies(st.wave + 1);
       st.theme = ['city', 'shrine', 'desert', 'void'][Math.floor(st.wave / 10) % 4];
@@ -1221,6 +1554,7 @@ RS.battle = (() => {
     st.phase = 'intro'; st.t = 0.7;
     layout();
     hooks.onWave?.(st.wave + 1, st.waves);
+    if (st.enemies.some(e => e.boss)) hooks.onBoss?.();
   }
 
   /* ---------- combat ---------- */
@@ -1234,7 +1568,14 @@ RS.battle = (() => {
     if (target.shield > 0) { const soak = Math.min(target.shield, dmg); target.shield -= soak; dmg -= soak; if (!dmg) return 0; }
     if (st.mode === 'raid' && target.side === 'enemy') st.damage += Math.min(dmg, target.hp);
     target.hp = Math.max(0, target.hp - dmg);
+    if (target.hp <= 0 && target.mods?.revive && !target.revived) {
+      target.revived = true; target.hp = Math.round(target.maxHp * target.mods.revive / 100);
+      label(target, 'REBIRTH', '#ffd23f', true);
+      fx({ type: 'ring', x: target.x, y: target.y - 20, color: '#ff8a1a', size: 46, life: 0.7 });
+      return dmg;
+    }
     if (target.hp <= 0) {
+      hooks.onSfx?.('down');
       const c = centre(target);
       for (let i = 0; i < 14; i++) fx({ type: 'bit', x: c.x, y: c.y, vx: rand(-60, 60), vy: rand(-90, 10), color: target.color || '#cfd3ff', life: rand(0.4, 0.8) });
       target.mana = 0; target.wantUlt = false; target.casting = false; target.buffs = {};
@@ -1244,13 +1585,19 @@ RS.battle = (() => {
 
   function hit(src, target, mult, opt = {}) {
     if (!target || target.hp <= 0) return;
+    const m = src.mods || {};
     const crit = Math.random() * 100 < (src.crit || 4) + buff(src, 'crit');
     const elem = RS.game.elementMult(src.element, target.element);
-    const armor = target.def * (target.broken > 0 ? 0.4 : 1) * (1 + buff(target, 'def')) * (opt.pierce ? 0.2 : 1);
-    let dmg = src.atk * (1 + buff(src, 'atk')) * mult * elem * (100 / (100 + armor * 1.5)) * rand(0.9, 1.1) * (crit ? 1.6 : 1);
+    const armor = target.def * (target.broken > 0 ? 0.4 : 1) * (1 + buff(target, 'def')) * (opt.pierce ? 0.2 : 1) * (1 - (m.ignoreDef || 0) / 100);
+    const bonus = (1 + (m.elemDmg || 0) / 100) * (opt.skill ? 1 + (m.skill || 0) / 100 : 1) * (target.boss ? 1 + (m.boss || 0) / 100 : 1);
+    let dmg = src.atk * (1 + buff(src, 'atk')) * mult * elem * (100 / (100 + armor * 1.5)) * rand(0.9, 1.1) * (crit ? 1.6 + (m.critDmg || 0) / 100 : 1) * bonus;
+    dmg += src.atk * mult * (m.trueDmg || 0) / 100 * bonus;
     dmg = damage(target, Math.max(1, Math.round(dmg)));
     if (!dmg) { label(target, 'BLOCK', '#9fe8ff'); return; }
     target.flash = 0.12;
+    if (m.lifesteal && src.hp > 0) src.hp = Math.min(src.maxHp, src.hp + Math.round(Math.min(dmg * m.lifesteal / 100, src.maxHp * 0.12)));
+    if (m.execute && target.hp > 0 && target.hp < target.maxHp * m.execute / 100) { damage(target, target.hp + target.shield); label(target, 'EXECUTE', '#ff3d8b', true); }
+    if (target.mods?.thorns && src.side === 'enemy') { src.burn = 3; src.burnDmg = target.atk * 0.4; }
     const tag = [elem > 1 ? 'WEAK!' : elem < 1 ? 'RESIST' : null, crit ? 'CRIT!' : null].filter(Boolean).join(' ');
     const color = src.element ? D().ELEMENTS[src.element].color : '#ffffff';
     label(target, String(dmg), target.side === 'ally' && !src.element ? '#ff8a8a' : color, crit || elem > 1, tag, elem > 1 ? '#ffffff' : crit ? '#ffe34d' : '#9a96b0');
@@ -1258,8 +1605,8 @@ RS.battle = (() => {
   }
 
   const lowestAlly = () => alive(st.allies).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-  function heal(u, amount) {
-    const real = Math.min(u.maxHp - u.hp, Math.round(amount));
+  function heal(u, amount, by) {
+    const real = Math.min(u.maxHp - u.hp, Math.round(amount * (1 + (by?.mods?.heal || 0) / 100)));
     if (real <= 0) return;
     u.hp += real;
     label(u, `+${real}`, '#7dff9b');
@@ -1283,16 +1630,21 @@ RS.battle = (() => {
       fx({ type: 'shot', x: a.x, y: a.y, tx: b.x, ty: b.y, color: u.side === 'ally' ? D().HEROES[u.id].look.trim : u.color, life: 0.18 });
     } else fx({ type: 'slash', x: b.x, y: b.y, color: '#ffffff', size: 10, life: 0.18 });
     hit(u, target, 1);
+    hooks.onSfx?.('hit');
     if (u.side === 'ally') {
+      if (u.mods.chain && Math.random() * 100 < u.mods.chain) for (const other of alive(foes).filter(e => e !== target).slice(0, 2)) {
+        const c = centre(other); fx({ type: 'bolt', x: b.x, y: b.y, tx: c.x, ty: c.y, color: '#ffe34d', life: 0.2 }); hit(u, other, 0.6);
+      }
       u.mana = Math.min(100, u.mana + 19 * u.manaMult);
-      if (u.role === 'Healer') { const low = lowestAlly(); if (low) heal(low, u.atk * 0.6); }
+      if (u.role === 'Healer') { const low = lowestAlly(); if (low) heal(low, u.atk * 0.6, u); }
     }
   }
 
   function beginUlt(u) {
     const ult = D().HEROES[u.id].ult;
     u.mana = 0; u.wantUlt = false; u.anim = 1.1; u.casting = true; u.lunge = 0;
-    st.cast = { u, t: 0.7 };
+    st.cast = { u, t: 1.2 * st.save.settings.speed };      // 1.2 real seconds at any speed
+    st.shake = 0.15;
     hooks.onUlt?.(ult.name, ult.color, u.id);
   }
 
@@ -1300,11 +1652,13 @@ RS.battle = (() => {
     u.casting = false;
     const ult = D().HEROES[u.id].ult, foes = alive(st.enemies);
     const power = 1 + 0.04 * st.save.heroes[u.id].stars + 0.02 * st.save.heroes[u.id].awaken;
-    st.shake = 0.35;
+    st.shake = 0.45;
+    hooks.onSfx?.('boom');
     fx({ type: 'flash', color: ult.color, life: 0.25 });
+    for (const p of foes.map(centre)) for (let i = 0; i < 8; i++) fx({ type: 'bit', x: p.x, y: p.y, vx: rand(-110, 110), vy: rand(-120, 40), color: D().ELEMENTS[u.element].color, life: rand(0.3, 0.7) });
     RS.ultfx[ult.fx]({ add: fx, foes: foes.map(centre), allies: alive(st.allies).map(centre), me: centre(u), W, ground: GROUND, rand });
 
-    const d = ult.dmg, opt = { pierce: d?.pierce };
+    const d = ult.dmg, opt = { pierce: d?.pierce, skill: true };
     if (d?.to === 'all') foes.forEach(t => hit(u, t, d.x * power, opt));
     if (d?.to === 'one') hit(u, pickTarget(u, st.enemies), d.x * power, opt);
     if (d?.to === 'multi') for (let i = 0; i < d.hits; i++) { const list = alive(st.enemies); if (list.length) hit(u, list[i % list.length], d.x * power, opt); }
@@ -1318,11 +1672,11 @@ RS.battle = (() => {
       if (ult.poison) { t.poison = ult.poison; t.poisonDmg = u.atk * 0.28 * RS.game.elementMult(u.element, t.element); }
     }
     for (const a of alive(st.allies)) {
-      if (ult.healAll) heal(a, u.atk * ult.healAll * power);
+      if (ult.healAll) heal(a, u.atk * ult.healAll * power, u);
       if (ult.shield) a.shield = Math.max(a.shield, Math.round(u.atk * ult.shield * power));
       if (ult.buff) for (const k of ['atk', 'crit', 'spd', 'def']) if (ult.buff[k]) a.buffs[k] = { v: ult.buff[k], t: ult.buff.t };
     }
-    if (ult.healLow) { const low = lowestAlly(); if (low) heal(low, u.atk * ult.healLow * power); }
+    if (ult.healLow) { const low = lowestAlly(); if (low) heal(low, u.atk * ult.healLow * power, u); }
   }
 
   function requestUlt(id) {
@@ -1355,9 +1709,9 @@ RS.battle = (() => {
   }
 
   function end(win) {
-    st.phase = 'over'; st.t = 1.8; st.cast = null;
+    st.phase = 'over'; st.t = 2; st.cast = null;
     for (const a of st.allies) a.casting = false;
-    hooks.onEnd?.({ mode: st.mode, win, damage: st.damage, diff: st.diff, index: st.index, wave: st.wave + 1 });
+    hooks.onEnd?.({ mode: st.mode, win, seconds: st.elapsed, tier: st.tier, floor: st.floor, damage: st.damage, diff: st.diff, index: st.index, wave: st.wave + 1 });
   }
 
   /* Endless mode: pay out, patch the squad up, send the next wave. */
@@ -1375,13 +1729,14 @@ RS.battle = (() => {
     if (!st) return;
     st.time += dt;
     if (st.cast) {                       // the fight holds its breath during an ultimate
-      st.cast.t -= dt;
+      st.cast.t -= dt; st.shake = Math.max(0, st.shake - dt);
       if (st.cast.t <= 0) { const { u } = st.cast; st.cast = null; resolveUlt(u); }
       return;
     }
     ageFx(dt);
     if (st.phase === 'over') { if (st.t > 0) { st.t -= dt; if (st.t <= 0) hooks.onNext?.(); } return; }
     if (st.phase === 'intro') { st.t -= dt; if (st.t <= 0) st.phase = 'fight'; return; }
+    st.elapsed += dt;
 
     if (st.mode === 'raid') {
       st.clock -= dt;
@@ -1398,7 +1753,10 @@ RS.battle = (() => {
     for (const u of [...st.allies, ...st.enemies]) if (u.hp > 0) tickStatus(u, dt);
 
     for (const u of st.allies) {
-      if (u.hp <= 0 || u.stun > 0) continue;
+      if (u.hp <= 0) continue;
+      if (u.mods.regen && (u.tickT -= dt) <= 0) { u.tickT = 1; u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.01 * u.mods.regen)); }
+      if (u.mods.mend && (u.mendT -= dt) <= 0) { u.mendT = 3; const low = lowestAlly(); if (low) heal(low, u.atk * 1.2, u); }
+      if (u.stun > 0) continue;
       if (u.mana >= 100 && (auto || u.wantUlt)) { beginUlt(u); return; }
       u.cd -= dt * (1 + buff(u, 'spd'));
       if (u.cd <= 0) { u.cd = u.spd; basicAttack(u, st.enemies); }
@@ -1424,8 +1782,16 @@ RS.battle = (() => {
     if (st.save.pet) {
       st.petCd -= dt;
       const t = alive(st.enemies)[0];
+      const pet = D().PETS[st.save.pet];
+      if (st.petCd <= 0 && t && pet.role === 'debuffer') {
+        for (const e of alive(st.enemies)) {
+          if (pet.stat === 'burn') { e.burn = 4; e.burnDmg = st.allies.reduce((n, a) => n + a.atk, 0) / 16; }
+          else e[pet.stat] = 4;
+          label(e, pet.stat === 'burn' ? 'BURN' : pet.stat === 'slow' ? 'SLOW' : 'ARMOR BREAK', pet.accent);
+        }
+      }
       if (st.petCd <= 0 && t) {
-        st.petCd = 3;
+        st.petCd = 6;
         const atk = st.allies.reduce((n, a) => n + a.atk, 0) / st.allies.length;
         const last = st.allies[st.allies.length - 1], c = centre(t);
         fx({ type: 'shot', x: last.x - 22, y: GROUND - 34, tx: c.x, ty: c.y, color: D().PETS[st.save.pet].accent, life: 0.25 });
@@ -1438,7 +1804,7 @@ RS.battle = (() => {
     if (!st) return;
     for (const u of st.allies) {
       const s = RS.game.heroStats(st.save, u.id), ratio = u.hp / u.maxHp;
-      Object.assign(u, { maxHp: s.hp, hp: Math.round(s.hp * ratio), atk: s.atk, def: s.def, crit: s.crit, manaMult: s.mana });
+      Object.assign(u, { maxHp: s.hp, hp: Math.round(s.hp * ratio), atk: s.atk, def: s.def, spd: s.spd, crit: s.crit, manaMult: s.manaMult, mods: s.mods });
     }
   }
 
@@ -1679,6 +2045,13 @@ RS.ui = (() => {
     h('p', null, 'Winning element: +30% damage (WEAK!). The other way round: −20% (RESIST).'),
     h('p', null, elem('Light'), ' and ', elem('Dark'), ' deal +35% damage to each other.'));
 
+  function bondList() {
+    const s = S(), b = G().bondsFor(s.squad);
+    return h('div.bonds', null, h('h4', null, 'Team bonds (Divine heroes take no bonds)'),
+      ...D().BONDS.map(x => h(`p${b.active.includes(x) ? '.on' : ''}`, null, `${b.active.includes(x) ? '● ' : '○ '}${x.name}: ${x.need.map(id => D().HEROES[id].name).join(' + ')} → ${x.text}`)),
+      h(`p${b.resonance ? '.on' : ''}`, null, `${b.resonance ? '● ' : '○ '}Elemental Resonance: 3+ of one element → +${D().RESONANCE.bonus}% elemental damage${b.resonance ? ` (${b.resonance})` : ''}`));
+  }
+
   function heroesPanel() {
     const s = S();
     const sel = state.hero && s.heroes[state.hero] ? state.hero : s.squad[0];
@@ -1692,6 +2065,8 @@ RS.ui = (() => {
       h('p', null, elem(def.element), ` ${def.role}`), h('small', null, D().ROLES[def.role].desc),
       h('dl', null, ...[['HP', st.hp], ['ATK', st.atk], ['DEF', st.def], ['Crit', `${Math.round(st.crit)}%`], ['Power', G().heroPower(s, sel)]].flatMap(([k, v]) => [h('dt', null, k), h('dd', null, typeof v === 'string' ? v : fmt(v))])),
       h('p.ult', { style: `--c:${def.ult.color}` }, h('b', null, def.ult.name), def.ult.desc),
+      h('p.passive', null, h('b', null, 'Passive: '), def.passive.text),
+      s.medals > 0 && own.awaken < 10 ? btn(`Awaken with medal (${s.medals})`, () => act(() => G().awakenWithMedal(s, sel))) : null,
       h('div.row', null,
         btn([capped ? 'Level cap' : 'Level up ', capped ? null : price('gold', G().levelCost(own.level))], () => act(() => { if (!G().levelUpHero(s, sel)) toast('Not enough gold.'); }), 'hot', capped),
         btn('+10', () => act(() => { if (!G().levelUpHero(s, sel, 10)) toast('Not enough gold.'); }), '', capped)),
@@ -1702,34 +2077,17 @@ RS.ui = (() => {
         return h('button.slot', { type: 'button', onclick: () => open('gear', { item: g?.id, filter: slot, hero: sel }), style: g ? `--rc:${D().RARITY[g.rarity].color}` : '' },
           icon(slot, 2), h('small', null, g ? `+${g.plus}` : 'Empty'));
       })),
-      h('h4', null, 'Place in squad'),
-      h('div.row', null, ...[0, 1, 2, 3].map(i => btn(String(i + 1), () => { act(() => G().setSquadSlot(s, i, sel)); RS.app.restartIdle(); }, s.squad[i] === sel ? 'on' : ''))));
+      h('h4', null, s.squad.includes(sel) ? 'Swap to slot' : 'Equip to slot'),
+      h('div.row', null, ...[0, 1, 2, 3].map(i => btn(`Slot ${i + 1}`, () => { act(() => G().setSquadSlot(s, i, sel)); RS.app.restartIdle(); }, s.squad[i] === sel ? 'on' : ''))));
     const list = h('section.grow', null,
       h('div.row', null, h('button.btn', { type: 'button', title: 'Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark counter each other.', onclick: () => { state.chart = !state.chart; render(); } }, 'ⓘ Element chart')),
       state.chart ? elementChart() : null,
       h('h4', null, 'Squad (a Tank always moves to the front)'),
       h('div.cards', null, ...s.squad.map(id => heroCard(id, () => { state.hero = id; render(); }, id === sel))),
+      bondList(),
       h('h4', null, `Roster ${Object.keys(s.heroes).length}/${ids.length}`),
       h('div.cards', null, ...ids.map(id => heroCard(id, () => { if (!s.heroes[id]) return toast('Summon this hero to unlock.'); state.hero = id; render(); }, id === sel))));
     return ['Heroes', h('div.split', null, detail, list)];
-  }
-
-  function summonPanel() {
-    const s = S(), C = D().COSTS, R = D().RARITY;
-    const roll = n => () => act(() => {
-      const res = G().summonHeroes(s, n);
-      if (!res) return toast('Not enough gems. Clear stages or farm endless waves.');
-      state.results = res;
-    });
-    return ['Summon', [
-      h('p', null, 'Duplicates fuse automatically into stars (up to 5), then awakenings.'),
-      h('p.rates', null, ...Object.entries(R).reverse().map(([k, v]) => h('span', null, rar(k), ` ${v.rate.toFixed(2)}% `))),
-      h('p', null, `Secret guaranteed within ${R.Secret.pity - s.pitySecret} pulls. Mythic or better within ${R.Mythic.pity - s.pityMythic}.`),
-      h('div.row', null, btn(['Summon ×1 ', price('gem', C.summon1)], roll(1)), btn(['Summon ×10 ', price('gem', C.summon10)], roll(10), 'hot')),
-      h('div.cards.reveal', null, ...(state.results || []).map((r, i) =>
-        h('div.card', { style: `--rc:${R[r.rarity].color};animation-delay:${i * 60}ms` },
-          RS.sprites.el(RS.sprites.hero(r.id), 2), h('span.cname', null, D().HEROES[r.id].name), rar(r.rarity), h('small', null, r.note))))
-    ]];
   }
 
   function gearPanel() {
@@ -1742,42 +2100,25 @@ RS.ui = (() => {
       h('div.portrait', null, icon(g.slot, 5)),
       h('h3', null, G().gearName(g), ' ', rar(g.rarity)),
       h('p', null, `+${G().gearValue(g)} ${D().SLOTS[g.slot].stat.toUpperCase()} · enhanced ${g.plus}/15`),
+      h('p.passive', null, h('b', null, 'Passive: '), G().traitText(g)),
       h('small', null, owner ? `Worn by ${D().HEROES[owner].name}` : 'Not equipped'),
-      h('div.row', null, btn(g.plus >= 15 ? 'Max' : ['Enhance ', price('gold', G().enhanceCost(g))], () => act(() => { if (!G().enhance(s, g.id)) toast('Not enough gold.'); }), 'hot', g.plus >= 15)),
+      h('div.row', null, btn(g.plus >= 15 ? 'Max' : ['Enhance ', price('gold', G().enhanceCost(g))], () => act(() => { if (!G().enhance(s, g.id)) toast('Not enough gold.'); }), 'hot', g.plus >= 15),
+        btn(`Use ${G().stoneCost(g)} stones`, () => act(() => { if (!G().enhance(s, g.id, true)) toast('Not enough stones.'); }), '', g.plus >= 15)),
       h('h4', null, 'Equip to'),
       h('div.row', null, ...s.squad.map(id => btn(D().HEROES[id].name, () => act(() => G().equip(s, id, g.id)), owner === id ? 'on' : ''))),
-      btn('Sell', () => ask(`Sell ${G().gearName(g)} +${g.plus}?`, 'Sell', () => act(() => { toast(`Sold for ${G().sellGear(s, g.id)} gold.`); state.item = null; })), 'quiet')
+      btn('Dismantle', () => ask(`Dismantle ${G().gearName(g)} +${g.plus} into gold and stones? Sell it at the Trade Post for more.`, 'Dismantle', () => act(() => { const v = G().dismantle(s, g.id); toast(`+${v.gold} gold, +${v.stones} stones.`); state.item = null; })), 'quiet')
     ] : h('p', null, 'Pick an item to enhance, equip or sell. New gear drops from stages and raids.'));
     const main = h('section.grow', null,
       h('div.row', null,
         btn(['Forge ', price('gold', D().COSTS.forge)], () => act(() => { const it = G().forge(s); if (!it) return toast('Not enough gold.'); state.item = it.id; state.filter = 'all'; toast(`Forged ${it.rarity} ${G().gearName(it)}.`); }), 'hot'),
         btn('Equip best', () => act(() => { G().equipBest(s); toast('Best gear equipped on your squad.'); }))),
       h('div.row.tabs', null, ...['all', 'weapon', 'armor', 'charm'].map(k => btn(k === 'all' ? 'All' : D().SLOTS[k].name, () => { state.filter = k; render(); }, filter === k ? 'on' : ''))),
-      h('small', null, `Bag ${s.gear.length}/${G().GEAR_CAP}. A full bag sells the weakest spare item.`),
+      h('div.row', null, btn(`Auto-dismantle Common/Epic: ${s.settings.autoDismantle ? 'ON' : 'OFF'}`, () => act(() => { s.settings.autoDismantle = !s.settings.autoDismantle; }), s.settings.autoDismantle ? 'on' : '')),
+      h('small', null, `Bag ${s.gear.length}/${G().GEAR_CAP} · ${s.stones} upgrade stones. A full bag dismantles the weakest spare.`),
       h('div.cards.small', null, ...list.map(it => h(`button.card${it.id === state.item ? '.sel' : ''}`, { type: 'button', style: `--rc:${D().RARITY[it.rarity].color}`, onclick: () => { state.item = it.id; render(); } },
         icon(it.slot, 3), rar(it.rarity), h('small', null, `+${it.plus}${G().ownerOf(s, it.id) ? ' · E' : ''}`)))),
       list.length ? null : h('p', null, 'No gear yet. Forge one or clear a stage.'));
     return ['Gear', h('div.split', null, detail, main)];
-  }
-
-  function petsPanel() {
-    const s = S();
-    return ['Pets', [
-      h('p', null, 'One pet follows the squad. It adds its bonus and attacks every few seconds.'),
-      h('div.row', null, btn(['Summon pet ', price('gem', D().COSTS.pet)], () => act(() => {
-        const r = G().summonPet(s);
-        toast(r ? `${D().PETS[r.id].name} (${r.rarity}) ${r.note}` : 'Not enough gems.');
-      }), 'hot')),
-      h('div.cards.wide', null, ...Object.entries(D().PETS).map(([id, p]) => {
-        const own = s.pets[id];
-        return h(`div.card${s.pet === id ? '.sel' : ''}${own ? '' : '.locked'}`, { style: `--rc:${D().RARITY[p.rarity].color}` },
-          RS.sprites.el(RS.sprites.pet(id), 3), h('span.cname', null, p.name), rar(p.rarity),
-          h('small', null, own ? `Lv ${own.level} · ${p.desc} +${Math.round(G().petBonus(s, id))}%` : `${p.desc} +${p.base}%`),
-          own ? h('div.row', null,
-            btn(s.pet === id ? 'Active' : 'Use', () => act(() => { s.pet = id; }), s.pet === id ? 'on' : ''),
-            btn(['Lv ', price('gold', G().petCost(own.level))], () => act(() => { if (!G().levelUpPet(s, id)) toast('Not enough gold.'); }), '', own.level >= 50)) : h('small', null, 'Locked'));
-      }))
-    ]];
   }
 
   function storyPanel() {
@@ -1795,22 +2136,8 @@ RS.ui = (() => {
           h('b', null, `1-${i + 1}${i === 9 ? ' BOSS' : ''}`), h('span', null, stage.name),
           h('small', null, i < s.cleared[diff] ? 'Cleared' : openS ? 'Ready' : 'Locked'),
           h('small', null, price('gold', r.gold), ` ${r.xp} XP`),
-          h('small', null, price('gem', i === 9 || diff !== 'normal' ? D().GEMS.bigStage : D().GEMS.stage)));
+          h('small', null, price('gem', r.gems)));
       }))
-    ]];
-  }
-
-  function raidPanel() {
-    const s = S();
-    G().refreshRaid(s);
-    return ['Raid Boss', [
-      h('div.raid', null,
-        h('div.portrait', null, RS.sprites.el(RS.sprites.enemy('tyrant', 0, D().BOSSES.abyss.color, D().BOSSES.abyss.dark), 4)),
-        h('div', null,
-          h('h3', null, `Abyss Colossus · Lv ${s.raid.level}`),
-          h('p', null, `HP ${fmt(G().raidBossHp(s.raid.level))}. You have 90 seconds. Deal at least 25% to earn gear. Defeating it unlocks the next level.`),
-          h('p', null, `Best damage ${fmt(s.raid.best)} · Tickets ${s.raid.tickets}/3, refilled daily`),
-          btn('Challenge', () => { if (s.raid.tickets < 1) return; close(); RS.app.startRaid(); }, 'hot', s.raid.tickets < 1)))
     ]];
   }
 
@@ -1833,7 +2160,7 @@ RS.ui = (() => {
     const pick = h('select', { id: 'devHero', 'aria-label': 'Hero to unlock' }, ...locked.map(id => h('option', { value: id }, `${D().HEROES[id].name} (${D().HEROES[id].rarity})`)));
     return h('section.dev', null,
       h('h4', null, 'Developer panel (testing only)'),
-      h('div.row', null, btn('+100K gems', () => give('gems', 100000)), btn('+1M gold', () => give('gold', 1000000))),
+      h('div.row', null, btn('+100K gems', () => give('gems', 100000)), btn('+1M gold', () => give('gold', 1000000)), btn('+10 eggs', () => give('eggs', 10)), btn('+5 medals', () => give('medals', 5))),
       locked.length ? h('div.row', null, pick,
         btn('Unlock hero', () => act(() => { G().unlockHero(s, pick.value); toast('Hero unlocked.'); })),
         btn('Unlock all', () => act(() => { locked.forEach(id => G().unlockHero(s, id)); toast('All heroes unlocked.'); }))) : h('small', null, 'All heroes unlocked.'));
@@ -1860,13 +2187,19 @@ RS.ui = (() => {
         btn('Show save text', () => { RS.app.persist(); box.value = RS.storage.exportText(RS.app.user); box.select(); navigator.clipboard?.writeText(box.value).then(() => toast('Copied.'), () => {}); }),
         btn('Import from text', () => RS.app.importText(box.value))),
       box,
+      h('h4', null, 'Sound'),
+      h('div.row', null,
+        btn(RS.app.save.settings.mute ? 'Sound: OFF' : 'Sound: ON', () => act(() => { S().settings.mute = !S().settings.mute; RS.audio.apply(S().settings); })),
+        h('input', { id: 'volume', type: 'range', min: 0, max: 100, value: S().settings.volume, 'aria-label': 'Volume', oninput: e => { S().settings.volume = +e.target.value; RS.audio.apply(S().settings); }, onchange: () => RS.app.persist() })),
+      h('h4', null, 'Redeem code'),
+      h('div.row', null, h('input', { id: 'redeem', placeholder: 'Enter code', autocapitalize: 'none', spellcheck: 'false' }), btn('Redeem', () => RS.app.redeem($('#redeem').value), 'hot')),
       h('h4', null, 'Account'),
       btn('Log out', () => RS.app.logout(), 'quiet'),
       RS.app.dev ? devSection() : null
     ]];
   }
 
-  const PANELS = { heroes: heroesPanel, summon: summonPanel, gear: gearPanel, pets: petsPanel, story: storyPanel, farm: farmPanel, raid: raidPanel, settings: settingsPanel };
+  const PANELS = { heroes: heroesPanel, gear: gearPanel, story: storyPanel, farm: farmPanel, settings: settingsPanel };
 
   function result(title, res) {
     state = {};
@@ -1874,7 +2207,8 @@ RS.ui = (() => {
     PANELS.result = () => [title, [
       res.damage != null ? h('p', null, `Damage dealt: ${fmt(res.damage)}${res.killed ? '. Boss defeated!' : ''}`) : null,
       h('div.row.loot', null, price('gold', res.gold), price('gem', res.gems), h('span', null, `${res.xp} XP`)),
-      res.gear ? h('p', null, 'Found ', rar(res.gear.rarity), ` ${G().gearName(res.gear)}`) : null,
+      res.gear ? h('p', null, res.gear.dismantled ? 'Auto-dismantled ' : 'Found ', rar(res.gear.rarity), ` ${G().gearName(res.gear)}`) : null,
+      res.egg || res.medals || res.tickets ? h('p', null, [res.egg && `Pet Egg ×${res.egg}`, res.medals && `Medal ×${res.medals}`, res.tickets && `Summon Ticket ×${res.tickets}`].filter(Boolean).join(' · ')) : null,
       res.levels ? h('p', null, `Account level up! Now Lv ${S().level}.`) : null,
       h('div.row', null, btn('Continue', close, 'hot'))
     ]];
@@ -1933,9 +2267,10 @@ RS.ui = (() => {
   function ultPopup(name, color, heroId) {
     const p = $('#popup');
     p.style.setProperty('--c', color);
-    p.replaceChildren(h('small', null, D().HEROES[heroId].name), h('strong', null, name));
+    const art = RS.sprites.el(RS.sprites.hero(heroId, 2), 3.4);
+    p.replaceChildren(art, h('div', null, h('small', null, D().HEROES[heroId].name), h('strong', null, name)));
     p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
-    clearTimeout(popTimer); popTimer = setTimeout(() => p.classList.remove('show'), 1100 / S().settings.speed);
+    clearTimeout(popTimer); popTimer = setTimeout(() => p.classList.remove('show'), 1200);
   }
   function banner(text, sub, cls) {
     const b = $('#banner');
@@ -1944,8 +2279,160 @@ RS.ui = (() => {
   }
   const hideBanner = () => { $('#banner').className = ''; $('#popup').classList.remove('show'); };
 
-  return { h, artChanged, headerTap, open, close, render, toast, ask, result, refreshHud, refreshSquad, ultPopup, banner, hideBanner, fmt, icon,
+  return { kit: { h, btn, icon, price, rar, elem, act, toast, ask, close, open, render, fmt, panels: PANELS, get state() { return state; } }, h, artChanged, headerTap, open, close, render, toast, ask, result, refreshHud, refreshSquad, ultPopup, banner, hideBanner, fmt, icon,
     get current() { return current; } };
+})();
+
+</script>
+<script>
+/* Version 3 screens: summon reveal, pets, raid tiers, tower, tavern, trade post, popups. */
+(() => {
+  const K = RS.ui.kit, { h, btn, icon, price, rar, act, toast, ask, close, render, fmt } = K;
+  const $ = s => document.querySelector(s);
+  const G = () => RS.game, D = () => RS.data, S = () => RS.app.save;
+  const cur = k => k === 'gems' ? 'gem' : 'gold';
+
+  /* full-screen overlay: tap to dismiss */
+  let hideTimer;
+  function overlay(cls, color, kids, ms) {
+    const o = $('#reveal');
+    o.className = cls; o.style.setProperty('--c', color); o.hidden = false;
+    o.replaceChildren(h('div.beam'), h('div.core', null, ...kids));
+    clearTimeout(hideTimer);
+    o.onclick = () => { o.hidden = true; };
+    if (ms) hideTimer = setTimeout(o.onclick, ms);
+  }
+  function reveal(results) {
+    const R = D().RARITY, best = [...results].sort((a, b) => R[b.rarity].order - R[a.rarity].order)[0];
+    RS.audio.sfx(R[best.rarity].order >= 2 ? 'fanfare' : 'click');
+    overlay(`portal ${best.rarity === 'Divine' ? 'divine' : ''}`, R[best.rarity].color,
+      [RS.sprites.el(RS.sprites.hero(best.id), 5), h('strong', null, `${best.rarity.toUpperCase()}!`), h('span', null, D().HEROES[best.id].name), h('small', null, 'Tap to continue')]);
+  }
+  function jackpot(r) {
+    RS.audio.sfx('fanfare');
+    overlay('portal divine', '#ffd23f', [h('strong', null, 'JACKPOT!'), h('span.row', null, price('gem', r.gems), price('gold', r.gold)), h('small', null, 'Tap to continue')]);
+  }
+  function offline(back) {
+    overlay('portal', '#59dcff', [h('strong', null, back.minutes ? 'Welcome back' : 'Daily bonus'),
+      back.minutes ? h('span', null, `Away ${Math.floor(back.minutes / 60)}h ${back.minutes % 60}m. Your squad earned:`) : null,
+      back.minutes ? h('span.row', null, price('gold', back.gold), price('gem', back.gems), h('span', null, `${back.xp} XP`)) : null,
+      back.daily ? h('span.row', null, h('span', null, 'Daily'), price('gem', back.daily)) : null,
+      h('small', null, 'Tap to collect')].filter(Boolean));
+  }
+  function warning() {
+    const w = $('#warning');
+    w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+    RS.audio.sfx('warn');
+  }
+  RS.ui.fx = { reveal, jackpot, offline, warning };
+
+  K.panels.summon = () => {
+    const s = S(), C = D().COSTS, R = D().RARITY;
+    const roll = n => () => act(() => {
+      const res = G().summonHeroes(s, n);
+      if (!res) return toast('Not enough gems or tickets.');
+      K.state.results = res; reveal(res);
+    });
+    return ['Summon', [
+      h('p', null, `Duplicates fuse into stars, then awakenings. Summon tickets: ${s.tickets} (used first).`),
+      h('p.rates', null, ...Object.entries(R).reverse().map(([k, v]) => h('span', null, rar(k), ` ${v.rate}% `))),
+      h('p', null, `Guaranteed within: Divine ${R.Divine.pity - s.pityDivine} · Secret ${R.Secret.pity - s.pitySecret} · Mythic ${R.Mythic.pity - s.pityMythic} pulls.`),
+      h('div.row', null, btn(['Summon ×1 ', price('gem', C.summon1)], roll(1)), btn(['Summon ×10 ', price('gem', C.summon10)], roll(10), 'hot')),
+      h('div.cards.reveal', null, ...(K.state.results || []).map((r, i) =>
+        h('div.card', { style: `--rc:${R[r.rarity].color};animation-delay:${i * 60}ms` },
+          RS.sprites.el(RS.sprites.hero(r.id), 2), h('span.cname', null, D().HEROES[r.id].name), rar(r.rarity), h('small', null, r.note))))
+    ]];
+  };
+
+  const petText = (s, id) => {
+    const p = D().PETS[id], v = Math.round(G().petBonus(s, id));
+    if (p.role === 'buffer') return `Buffer · squad ${p.stat === 'spd' ? 'speed' : p.stat.toUpperCase()} +${v}%`;
+    if (p.role === 'treasure') return `Treasure · gold and gems +${v}%`;
+    return `Debuffer · ${p.stat === 'broken' ? 'armor break' : p.stat} every 6s`;
+  };
+  K.panels.pets = () => {
+    const s = S();
+    return ['Pets', [
+      h('p', null, `Pet Eggs drop 15% of the time from Story, Raid and Farm. You have ${s.eggs}.`),
+      h('div.row', null, btn('Hatch an egg', () => act(() => { const r = G().hatchEgg(s); if (r) toast(`${D().PETS[r.id].name} (${r.rarity}) ${r.note}`); }), 'hot', s.eggs < 1)),
+      h('div.cards.wide', null, ...Object.entries(D().PETS).map(([id, p]) => {
+        const own = s.pets[id];
+        return h(`div.card${s.pet === id ? '.sel' : ''}${own ? '' : '.locked'}`, { style: `--rc:${D().RARITY[p.rarity].color}` },
+          RS.sprites.el(RS.sprites.pet(id), 3), h('span.cname', null, p.name), rar(p.rarity), h('small', null, petText(s, id)),
+          own ? h('div.row', null,
+            btn(s.pet === id ? 'Active' : 'Use', () => act(() => { s.pet = id; }), s.pet === id ? 'on' : ''),
+            btn([`Lv${own.level} `, price('gold', G().petCost(own.level))], () => act(() => { if (!G().levelUpPet(s, id)) toast('Not enough gold.'); }), '', own.level >= 50)) : h('small', null, 'Locked'));
+      }))
+    ]];
+  };
+
+  K.panels.raid = () => {
+    const s = S();
+    G().refreshRaid(s);
+    const tier = K.state.tier || 'normal', r = D().RAIDS[tier], level = s.raid.levels[tier];
+    return ['Raid Boss', [
+      h('div.row.tabs', null, ...Object.entries(D().RAIDS).map(([k, v]) => btn(v.name, () => { K.state.tier = k; render(); }, k === tier ? 'on' : ''))),
+      h('h3', { style: `color:${r.color}` }, `${r.boss} · Lv ${level}`),
+      h('p', null, `HP ${fmt(G().raidBossHp(tier, level))}. 90 seconds. Deal 25% for gear: ${Object.keys(r.gear).join(', ')}.`),
+      tier === 'absolute' ? h('p', null, 'Built for high-level Secret and Divine squads.') : null,
+      h('p', null, `Squad power ${fmt(G().totalPower(s))} · Best damage ${fmt(s.raid.best)} · Tickets ${s.raid.tickets}/3 daily`),
+      h('div.row', null, btn('Challenge', () => { close(); RS.app.startRaid(tier); }, 'hot', s.raid.tickets < 1))
+    ]];
+  };
+
+  K.panels.tower = () => {
+    const s = S(), max = D().TOWER_FLOORS, next = Math.min(max, s.tower + 1), r = G().towerReward(next);
+    return ['Infinity Tower', [
+      h('p', null, `Cleared ${s.tower}/${max} floors. Each floor pays once. Eggs every 5 floors, gear and tickets every 10.`),
+      s.tower >= max ? h('h3', null, 'Tower conquered!') : h('h3', null, `Floor ${next}${next % 10 === 0 ? ' · BOSS' : ''}`),
+      s.tower >= max ? null : h('div.row', null, price('gold', r.gold), price('gem', r.gems),
+        h('span', null, [r.eggs && 'Pet Egg', r.tickets && `${r.tickets} ticket`, r.gear && `${r.gear} gear`, r.medals && `${r.medals} medals`].filter(Boolean).join(' · '))),
+      s.tower >= max ? null : h('div.row', null, btn('Climb', () => { close(); RS.app.startTower(); }, 'hot'))
+    ]];
+  };
+
+  K.panels.shop = () => {
+    const s = S(), active = G().foodActive(s);
+    const text = f => [...Object.entries(f.mods).map(([k, v]) => `${k.toUpperCase()} +${v}%`), f.gold && `Gold +${f.gold}%`, f.loot && `Gems and drops +${f.loot}%`].filter(Boolean).join(' · ');
+    return ['Tavern', [
+      h('p', null, `One meal at a time, for ${D().FOOD_TIME.minutes} minutes or ${D().FOOD_TIME.battles} battles, whichever ends first.`),
+      h('p', null, active ? `Now: ${active.name} · ${s.food.battles} battles, ${Math.ceil((s.food.until - Date.now()) / 60000)} min left` : 'No meal active.'),
+      h('div.cards.wide', null, ...Object.entries(D().FOODS).map(([id, f]) => h('div.card', null, h('h3', null, f.name), h('small', null, text(f)),
+        btn(['Buy ', price('gold', f.cost)], () => act(() => toast(G().buyFood(s, id) ? `${f.name} served.` : 'Not enough gold.')), 'hot'))))
+    ]];
+  };
+
+  K.panels.trade = () => {
+    const s = S(), tab = K.state.tab || 'merchant';
+    const tag = key => { const p = G().price(key); return h('span', null, price(cur(p.currency), p.value), h('small', null, ` ${p.value >= p.base ? '▲' : '▼'}${Math.round((p.value / p.base - 1) * 100)}%`)); };
+    const bag = [...s.gear].sort((a, b) => D().RARITY[b.rarity].order - D().RARITY[a.rarity].order).filter(g => !G().ownerOf(s, g.id));
+    const items = [['egg', 'Pet Egg', s.eggs], ['medal', 'Awakening Medal', s.medals]];
+    const slip = (type, gid) => act(() => { const code = G().makeSlip(s, type, gid); if (code) K.state.code = code; });
+    const merchant = [
+      h('p', null, 'Prices change every hour. Buy low, sell high. Equipped gear is not listed.'),
+      ...items.map(([key, name, n]) => h('div.row', null, h('b', null, `${name} ×${n}`), tag(key),
+        btn('Sell', () => act(() => G().sellItem(s, key)), '', n < 1),
+        btn(['Buy ', price('gem', G().buyPrice(key))], () => act(() => { if (!G().buyItem(s, key)) toast('Not enough gems.'); })))),
+      ...bag.map(g => h('div.row', null, h('b', null, `${G().gearName(g)} +${g.plus}`), rar(g.rarity), tag(g.rarity),
+        btn('Sell', () => ask(`Sell ${g.rarity} ${G().gearName(g)}?`, 'Sell', () => act(() => G().sellGear(s, g.id))))))
+    ];
+    const p2p = [
+      h('p', null, 'Creating a code removes the item from your bag. Each code works once per account. You can redeem your own code to take it back.'),
+      h('h4', null, 'Redeem a friend’s code'),
+      h('div.row', null, h('input', { id: 'slipIn', placeholder: 'RS3-…', spellcheck: 'false' }), btn('Redeem', () => {
+        try { const got = G().redeemSlip(s, $('#slipIn').value); act(() => toast(`Received ${got}.`)); } catch (e) { toast(e.message); }
+      }, 'hot')),
+      K.state.code ? h('div', null, h('textarea', { id: 'slipOut', rows: 3, readonly: true }, K.state.code),
+        btn('Copy code', () => { $('#slipOut').select(); navigator.clipboard?.writeText(K.state.code).then(() => toast('Copied.'), () => toast('Select and copy the code.')); })) : null,
+      h('h4', null, 'Create a code'),
+      h('div.row', null, ...items.map(([key, name, n]) => btn(`${name} (${n})`, () => slip(key), '', n < 1))),
+      h('div.row', null, ...bag.slice(0, 20).map(g => btn(`${g.rarity} ${G().gearName(g)} +${g.plus}`, () => ask(`Turn ${G().gearName(g)} into a trade code?`, 'Create', () => slip('gear', g.id)))))
+    ];
+    return ['Trade Post', [
+      h('div.row.tabs', null, btn('Traveling Merchant', () => { K.state.tab = 'merchant'; render(); }, tab === 'merchant' ? 'on' : ''), btn('P2P Trade Code', () => { K.state.tab = 'p2p'; render(); }, tab === 'p2p' ? 'on' : '')),
+      ...(tab === 'merchant' ? merchant : p2p)
+    ]];
+  };
 })();
 
 </script>
@@ -1991,45 +2478,66 @@ RS.app = (() => {
     app.save.farming = true; app.persist(); startIdle();
   };
   app.stopFarm = () => { app.save.farming = false; app.persist(); app.restartIdle(); };
-  app.startRaid = () => {
+  app.startRaid = (tier = 'normal') => {
     const s = app.save;
     RS.game.refreshRaid(s);
     if (s.raid.tickets < 1 || mode() === 'raid') return;
     s.raid.tickets--; app.persist();
     RS.ui.hideBanner();
-    RS.battle.start(s, { mode: 'raid', level: s.raid.level });
-    $('#stageLabel').textContent = `RAID · Abyss Colossus Lv ${s.raid.level}`;
+    RS.battle.start(s, { mode: 'raid', tier, level: s.raid.levels[tier] });
+    $('#stageLabel').textContent = `RAID ${RS.data.RAIDS[tier].name} · Lv ${s.raid.levels[tier]}`;
     RS.ui.refreshSquad();
+  };
+  app.startTower = () => {
+    if (mode() === 'raid') return RS.ui.toast('Finish or leave the raid first.');
+    const s = app.save;
+    if (s.tower >= RS.data.TOWER_FLOORS) return;
+    RS.ui.hideBanner();
+    RS.battle.start(s, { mode: 'tower', floor: s.tower + 1 });
+    $('#stageLabel').textContent = `TOWER · Floor ${s.tower + 1}`;
+    RS.ui.refreshSquad();
+  };
+  app.redeem = code => {
+    try { const r = RS.game.redeemCode(app.save, code); app.persist(); RS.ui.close(); RS.ui.refreshHud(); RS.ui.fx.jackpot(r); }
+    catch (e) { RS.ui.toast(e.message); }
   };
 
   RS.battle.setHooks({
     onWave(n, total) {
       const b = app.save.stage;
+      RS.audio.music('lobby');
       $('#stageLabel').textContent = total === Infinity ? `ENDLESS · Wave ${n}` : `1-${b.index + 1} ${RS.data.DIFFICULTIES[b.diff].name} · Wave ${n}/${total}`;
     },
+    onBoss() { RS.audio.music('boss'); RS.ui.fx.warning(); },
+    onSfx: name => RS.audio.sfx(name),
     onWaveClear(n) {
       const res = RS.game.endlessWave(app.save, n);
-      RS.ui.toast(`Wave ${n} cleared · +${res.gems} gems`);
+      RS.ui.toast(`Wave ${n} cleared · +${res.gems} gems${res.egg ? ' · Pet Egg!' : ''}`);
       app.persist(); RS.ui.refreshHud();
     },
     onUlt: (name, color, hero) => RS.ui.ultPopup(name, color, hero),
     onEnd(r) {
-      const s = app.save;
+      const s = app.save, G = RS.game;
+      RS.audio.sfx(r.win ? 'win' : 'lose');
       if (r.mode === 'raid') {
-        const res = RS.game.finishRaid(s, r.damage);
-        RS.ui.result(res.killed ? 'Raid cleared' : 'Raid over', res);
+        const res = G.finishRaid(s, r.tier, r.damage);
+        RS.ui.result(res.killed ? 'Victory' : 'Defeat', res);
+      } else if (r.mode === 'tower') {
+        const res = G.finishTower(s, r.floor, r.win);
+        if (res) RS.ui.result(`Victory · Floor ${r.floor}`, res);
+        else RS.ui.banner('DEFEAT', `Floor ${r.floor} holds. Grow stronger and try again.`, 'lose');
       } else if (r.mode === 'endless') {
-        RS.ui.banner(`Run over at wave ${r.wave}`, `Best ${s.endless.best}. Starting again from wave 1.`, 'lose');
+        RS.ui.banner('DEFEAT', `Run over at wave ${r.wave}. Best ${s.endless.best}.`, 'lose');
       } else if (r.win) {
-        const res = RS.game.winStage(s);
-        const extra = [`+${RS.ui.fmt(res.gold)} gold`, `+${res.xp} XP`, `+${RS.ui.fmt(res.gems)} gems`, res.gear ? `${res.gear.rarity} gear` : null].filter(Boolean).join(' · ');
-        RS.ui.banner(res.unlocked ? `${res.unlocked} unlocked` : res.levels ? `Victory · Account Lv ${s.level}` : 'Victory', extra, 'win');
-        const held = holdPower && RS.game.totalPower(s) <= holdPower * 1.05;
-        if (s.settings.auto && !held && s.stage.index < 9 && RS.game.isUnlocked(s, s.stage.diff, s.stage.index + 1)) s.stage.index++;
+        const res = G.winStage(s, r.seconds);
+        const extra = [res.speed > 1 ? `SPEED +${Math.round((res.speed - 1) * 100)}%` : null, `+${RS.ui.fmt(res.gold)} gold`, `+${RS.ui.fmt(res.gems)} gems`, res.gear ? `${res.gear.rarity} gear` : null, res.egg ? 'Pet Egg' : null].filter(Boolean).join(' · ');
+        RS.ui.banner('VICTORY', res.unlocked ? `${res.unlocked} unlocked · ${extra}` : extra, 'win');
+        const held = holdPower && G.totalPower(s) <= holdPower * 1.05;
+        if (s.settings.auto && !held && s.stage.index < 9 && G.isUnlocked(s, s.stage.diff, s.stage.index + 1)) s.stage.index++;
       } else {
         const back = s.stage.index > 0;
-        RS.ui.banner('Defeat', back ? 'Dropping back one stage to train. Upgrade heroes and gear.' : 'Level up heroes or summon new ones.', 'lose');
-        holdPower = RS.game.totalPower(s);
+        RS.ui.banner('DEFEAT', back ? 'Dropping back one stage to train. Upgrade heroes and gear.' : 'Level up heroes or summon new ones.', 'lose');
+        holdPower = G.totalPower(s);
         if (back) s.stage.index--;
       }
       app.persist(); RS.ui.refreshHud();
@@ -2067,10 +2575,8 @@ RS.app = (() => {
     const back = RS.game.welcomeBack(app.save);
     app.persist();
     resize(); startIdle(); RS.ui.refreshHud();
-    if (back.gems || back.gold) {
-      const parts = [back.gems ? `Daily bonus +${back.gems} gems` : null, back.gold ? `idle earnings +${RS.ui.fmt(back.gold)} gold` : null].filter(Boolean);
-      RS.ui.toast(parts.join(' and '));
-    }
+    RS.audio.apply(app.save.settings);
+    if (back.minutes || back.daily) RS.ui.fx.offline(back);
   }
   app.logout = () => {
     app.persist(); RS.storage.logout(); app.user = app.save = null; app.dev = false; keepAwake(false);
@@ -2106,6 +2612,8 @@ RS.app = (() => {
   const drawTitleArt = () => $('#authArt').replaceChildren(...['bram', 'kael', 'rin', 'lumen', 'solenne', 'nyx'].map(id => RS.sprites.el(RS.sprites.hero(id), 3)));
 
   function boot() {
+    document.addEventListener('pointerdown', e => { RS.audio.unlock(); if (e.target.closest('button')) RS.audio.sfx('click'); });
+    document.addEventListener('visibilitychange', () => RS.audio.pause(document.hidden));
     $('#authForm').addEventListener('submit', e => { e.preventDefault(); submit(false); });
     $('#registerBtn').addEventListener('click', () => submit(true));
     $('#authImport').addEventListener('click', app.pickImportFile);
@@ -2130,7 +2638,7 @@ RS.app = (() => {
     RS.art.loadAll();
 
     new ResizeObserver(resize).observe($('#arena'));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) app.persist(); else { last = performance.now(); if (app.user) keepAwake(app.save.farming); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) app.persist(); else { last = performance.now(); if (app.user) { keepAwake(app.save.farming); const back = RS.game.welcomeBack(app.save); if (back.minutes) RS.ui.fx.offline(back); app.persist(); RS.ui.refreshHud(); } } });
     addEventListener('pagehide', app.persist);
     window.Capacitor?.Plugins?.App?.addListener('backButton', () => {
       if (!$('#confirm').hidden) $('#confirm').hidden = true;

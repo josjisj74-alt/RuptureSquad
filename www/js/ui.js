@@ -72,6 +72,13 @@ RS.ui = (() => {
     h('p', null, 'Winning element: +30% damage (WEAK!). The other way round: −20% (RESIST).'),
     h('p', null, elem('Light'), ' and ', elem('Dark'), ' deal +35% damage to each other.'));
 
+  function bondList() {
+    const s = S(), b = G().bondsFor(s.squad);
+    return h('div.bonds', null, h('h4', null, 'Team bonds (Divine heroes take no bonds)'),
+      ...D().BONDS.map(x => h(`p${b.active.includes(x) ? '.on' : ''}`, null, `${b.active.includes(x) ? '● ' : '○ '}${x.name}: ${x.need.map(id => D().HEROES[id].name).join(' + ')} → ${x.text}`)),
+      h(`p${b.resonance ? '.on' : ''}`, null, `${b.resonance ? '● ' : '○ '}Elemental Resonance: 3+ of one element → +${D().RESONANCE.bonus}% elemental damage${b.resonance ? ` (${b.resonance})` : ''}`));
+  }
+
   function heroesPanel() {
     const s = S();
     const sel = state.hero && s.heroes[state.hero] ? state.hero : s.squad[0];
@@ -85,6 +92,8 @@ RS.ui = (() => {
       h('p', null, elem(def.element), ` ${def.role}`), h('small', null, D().ROLES[def.role].desc),
       h('dl', null, ...[['HP', st.hp], ['ATK', st.atk], ['DEF', st.def], ['Crit', `${Math.round(st.crit)}%`], ['Power', G().heroPower(s, sel)]].flatMap(([k, v]) => [h('dt', null, k), h('dd', null, typeof v === 'string' ? v : fmt(v))])),
       h('p.ult', { style: `--c:${def.ult.color}` }, h('b', null, def.ult.name), def.ult.desc),
+      h('p.passive', null, h('b', null, 'Passive: '), def.passive.text),
+      s.medals > 0 && own.awaken < 10 ? btn(`Awaken with medal (${s.medals})`, () => act(() => G().awakenWithMedal(s, sel))) : null,
       h('div.row', null,
         btn([capped ? 'Level cap' : 'Level up ', capped ? null : price('gold', G().levelCost(own.level))], () => act(() => { if (!G().levelUpHero(s, sel)) toast('Not enough gold.'); }), 'hot', capped),
         btn('+10', () => act(() => { if (!G().levelUpHero(s, sel, 10)) toast('Not enough gold.'); }), '', capped)),
@@ -95,34 +104,17 @@ RS.ui = (() => {
         return h('button.slot', { type: 'button', onclick: () => open('gear', { item: g?.id, filter: slot, hero: sel }), style: g ? `--rc:${D().RARITY[g.rarity].color}` : '' },
           icon(slot, 2), h('small', null, g ? `+${g.plus}` : 'Empty'));
       })),
-      h('h4', null, 'Place in squad'),
-      h('div.row', null, ...[0, 1, 2, 3].map(i => btn(String(i + 1), () => { act(() => G().setSquadSlot(s, i, sel)); RS.app.restartIdle(); }, s.squad[i] === sel ? 'on' : ''))));
+      h('h4', null, s.squad.includes(sel) ? 'Swap to slot' : 'Equip to slot'),
+      h('div.row', null, ...[0, 1, 2, 3].map(i => btn(`Slot ${i + 1}`, () => { act(() => G().setSquadSlot(s, i, sel)); RS.app.restartIdle(); }, s.squad[i] === sel ? 'on' : ''))));
     const list = h('section.grow', null,
       h('div.row', null, h('button.btn', { type: 'button', title: 'Fire beats Nature, Nature beats Water, Water beats Fire. Light and Dark counter each other.', onclick: () => { state.chart = !state.chart; render(); } }, 'ⓘ Element chart')),
       state.chart ? elementChart() : null,
       h('h4', null, 'Squad (a Tank always moves to the front)'),
       h('div.cards', null, ...s.squad.map(id => heroCard(id, () => { state.hero = id; render(); }, id === sel))),
+      bondList(),
       h('h4', null, `Roster ${Object.keys(s.heroes).length}/${ids.length}`),
       h('div.cards', null, ...ids.map(id => heroCard(id, () => { if (!s.heroes[id]) return toast('Summon this hero to unlock.'); state.hero = id; render(); }, id === sel))));
     return ['Heroes', h('div.split', null, detail, list)];
-  }
-
-  function summonPanel() {
-    const s = S(), C = D().COSTS, R = D().RARITY;
-    const roll = n => () => act(() => {
-      const res = G().summonHeroes(s, n);
-      if (!res) return toast('Not enough gems. Clear stages or farm endless waves.');
-      state.results = res;
-    });
-    return ['Summon', [
-      h('p', null, 'Duplicates fuse automatically into stars (up to 5), then awakenings.'),
-      h('p.rates', null, ...Object.entries(R).reverse().map(([k, v]) => h('span', null, rar(k), ` ${v.rate.toFixed(2)}% `))),
-      h('p', null, `Secret guaranteed within ${R.Secret.pity - s.pitySecret} pulls. Mythic or better within ${R.Mythic.pity - s.pityMythic}.`),
-      h('div.row', null, btn(['Summon ×1 ', price('gem', C.summon1)], roll(1)), btn(['Summon ×10 ', price('gem', C.summon10)], roll(10), 'hot')),
-      h('div.cards.reveal', null, ...(state.results || []).map((r, i) =>
-        h('div.card', { style: `--rc:${R[r.rarity].color};animation-delay:${i * 60}ms` },
-          RS.sprites.el(RS.sprites.hero(r.id), 2), h('span.cname', null, D().HEROES[r.id].name), rar(r.rarity), h('small', null, r.note))))
-    ]];
   }
 
   function gearPanel() {
@@ -135,42 +127,25 @@ RS.ui = (() => {
       h('div.portrait', null, icon(g.slot, 5)),
       h('h3', null, G().gearName(g), ' ', rar(g.rarity)),
       h('p', null, `+${G().gearValue(g)} ${D().SLOTS[g.slot].stat.toUpperCase()} · enhanced ${g.plus}/15`),
+      h('p.passive', null, h('b', null, 'Passive: '), G().traitText(g)),
       h('small', null, owner ? `Worn by ${D().HEROES[owner].name}` : 'Not equipped'),
-      h('div.row', null, btn(g.plus >= 15 ? 'Max' : ['Enhance ', price('gold', G().enhanceCost(g))], () => act(() => { if (!G().enhance(s, g.id)) toast('Not enough gold.'); }), 'hot', g.plus >= 15)),
+      h('div.row', null, btn(g.plus >= 15 ? 'Max' : ['Enhance ', price('gold', G().enhanceCost(g))], () => act(() => { if (!G().enhance(s, g.id)) toast('Not enough gold.'); }), 'hot', g.plus >= 15),
+        btn(`Use ${G().stoneCost(g)} stones`, () => act(() => { if (!G().enhance(s, g.id, true)) toast('Not enough stones.'); }), '', g.plus >= 15)),
       h('h4', null, 'Equip to'),
       h('div.row', null, ...s.squad.map(id => btn(D().HEROES[id].name, () => act(() => G().equip(s, id, g.id)), owner === id ? 'on' : ''))),
-      btn('Sell', () => ask(`Sell ${G().gearName(g)} +${g.plus}?`, 'Sell', () => act(() => { toast(`Sold for ${G().sellGear(s, g.id)} gold.`); state.item = null; })), 'quiet')
+      btn('Dismantle', () => ask(`Dismantle ${G().gearName(g)} +${g.plus} into gold and stones? Sell it at the Trade Post for more.`, 'Dismantle', () => act(() => { const v = G().dismantle(s, g.id); toast(`+${v.gold} gold, +${v.stones} stones.`); state.item = null; })), 'quiet')
     ] : h('p', null, 'Pick an item to enhance, equip or sell. New gear drops from stages and raids.'));
     const main = h('section.grow', null,
       h('div.row', null,
         btn(['Forge ', price('gold', D().COSTS.forge)], () => act(() => { const it = G().forge(s); if (!it) return toast('Not enough gold.'); state.item = it.id; state.filter = 'all'; toast(`Forged ${it.rarity} ${G().gearName(it)}.`); }), 'hot'),
         btn('Equip best', () => act(() => { G().equipBest(s); toast('Best gear equipped on your squad.'); }))),
       h('div.row.tabs', null, ...['all', 'weapon', 'armor', 'charm'].map(k => btn(k === 'all' ? 'All' : D().SLOTS[k].name, () => { state.filter = k; render(); }, filter === k ? 'on' : ''))),
-      h('small', null, `Bag ${s.gear.length}/${G().GEAR_CAP}. A full bag sells the weakest spare item.`),
+      h('div.row', null, btn(`Auto-dismantle Common/Epic: ${s.settings.autoDismantle ? 'ON' : 'OFF'}`, () => act(() => { s.settings.autoDismantle = !s.settings.autoDismantle; }), s.settings.autoDismantle ? 'on' : '')),
+      h('small', null, `Bag ${s.gear.length}/${G().GEAR_CAP} · ${s.stones} upgrade stones. A full bag dismantles the weakest spare.`),
       h('div.cards.small', null, ...list.map(it => h(`button.card${it.id === state.item ? '.sel' : ''}`, { type: 'button', style: `--rc:${D().RARITY[it.rarity].color}`, onclick: () => { state.item = it.id; render(); } },
         icon(it.slot, 3), rar(it.rarity), h('small', null, `+${it.plus}${G().ownerOf(s, it.id) ? ' · E' : ''}`)))),
       list.length ? null : h('p', null, 'No gear yet. Forge one or clear a stage.'));
     return ['Gear', h('div.split', null, detail, main)];
-  }
-
-  function petsPanel() {
-    const s = S();
-    return ['Pets', [
-      h('p', null, 'One pet follows the squad. It adds its bonus and attacks every few seconds.'),
-      h('div.row', null, btn(['Summon pet ', price('gem', D().COSTS.pet)], () => act(() => {
-        const r = G().summonPet(s);
-        toast(r ? `${D().PETS[r.id].name} (${r.rarity}) ${r.note}` : 'Not enough gems.');
-      }), 'hot')),
-      h('div.cards.wide', null, ...Object.entries(D().PETS).map(([id, p]) => {
-        const own = s.pets[id];
-        return h(`div.card${s.pet === id ? '.sel' : ''}${own ? '' : '.locked'}`, { style: `--rc:${D().RARITY[p.rarity].color}` },
-          RS.sprites.el(RS.sprites.pet(id), 3), h('span.cname', null, p.name), rar(p.rarity),
-          h('small', null, own ? `Lv ${own.level} · ${p.desc} +${Math.round(G().petBonus(s, id))}%` : `${p.desc} +${p.base}%`),
-          own ? h('div.row', null,
-            btn(s.pet === id ? 'Active' : 'Use', () => act(() => { s.pet = id; }), s.pet === id ? 'on' : ''),
-            btn(['Lv ', price('gold', G().petCost(own.level))], () => act(() => { if (!G().levelUpPet(s, id)) toast('Not enough gold.'); }), '', own.level >= 50)) : h('small', null, 'Locked'));
-      }))
-    ]];
   }
 
   function storyPanel() {
@@ -188,22 +163,8 @@ RS.ui = (() => {
           h('b', null, `1-${i + 1}${i === 9 ? ' BOSS' : ''}`), h('span', null, stage.name),
           h('small', null, i < s.cleared[diff] ? 'Cleared' : openS ? 'Ready' : 'Locked'),
           h('small', null, price('gold', r.gold), ` ${r.xp} XP`),
-          h('small', null, price('gem', i === 9 || diff !== 'normal' ? D().GEMS.bigStage : D().GEMS.stage)));
+          h('small', null, price('gem', r.gems)));
       }))
-    ]];
-  }
-
-  function raidPanel() {
-    const s = S();
-    G().refreshRaid(s);
-    return ['Raid Boss', [
-      h('div.raid', null,
-        h('div.portrait', null, RS.sprites.el(RS.sprites.enemy('tyrant', 0, D().BOSSES.abyss.color, D().BOSSES.abyss.dark), 4)),
-        h('div', null,
-          h('h3', null, `Abyss Colossus · Lv ${s.raid.level}`),
-          h('p', null, `HP ${fmt(G().raidBossHp(s.raid.level))}. You have 90 seconds. Deal at least 25% to earn gear. Defeating it unlocks the next level.`),
-          h('p', null, `Best damage ${fmt(s.raid.best)} · Tickets ${s.raid.tickets}/3, refilled daily`),
-          btn('Challenge', () => { if (s.raid.tickets < 1) return; close(); RS.app.startRaid(); }, 'hot', s.raid.tickets < 1)))
     ]];
   }
 
@@ -226,7 +187,7 @@ RS.ui = (() => {
     const pick = h('select', { id: 'devHero', 'aria-label': 'Hero to unlock' }, ...locked.map(id => h('option', { value: id }, `${D().HEROES[id].name} (${D().HEROES[id].rarity})`)));
     return h('section.dev', null,
       h('h4', null, 'Developer panel (testing only)'),
-      h('div.row', null, btn('+100K gems', () => give('gems', 100000)), btn('+1M gold', () => give('gold', 1000000))),
+      h('div.row', null, btn('+100K gems', () => give('gems', 100000)), btn('+1M gold', () => give('gold', 1000000)), btn('+10 eggs', () => give('eggs', 10)), btn('+5 medals', () => give('medals', 5))),
       locked.length ? h('div.row', null, pick,
         btn('Unlock hero', () => act(() => { G().unlockHero(s, pick.value); toast('Hero unlocked.'); })),
         btn('Unlock all', () => act(() => { locked.forEach(id => G().unlockHero(s, id)); toast('All heroes unlocked.'); }))) : h('small', null, 'All heroes unlocked.'));
@@ -253,13 +214,19 @@ RS.ui = (() => {
         btn('Show save text', () => { RS.app.persist(); box.value = RS.storage.exportText(RS.app.user); box.select(); navigator.clipboard?.writeText(box.value).then(() => toast('Copied.'), () => {}); }),
         btn('Import from text', () => RS.app.importText(box.value))),
       box,
+      h('h4', null, 'Sound'),
+      h('div.row', null,
+        btn(RS.app.save.settings.mute ? 'Sound: OFF' : 'Sound: ON', () => act(() => { S().settings.mute = !S().settings.mute; RS.audio.apply(S().settings); })),
+        h('input', { id: 'volume', type: 'range', min: 0, max: 100, value: S().settings.volume, 'aria-label': 'Volume', oninput: e => { S().settings.volume = +e.target.value; RS.audio.apply(S().settings); }, onchange: () => RS.app.persist() })),
+      h('h4', null, 'Redeem code'),
+      h('div.row', null, h('input', { id: 'redeem', placeholder: 'Enter code', autocapitalize: 'none', spellcheck: 'false' }), btn('Redeem', () => RS.app.redeem($('#redeem').value), 'hot')),
       h('h4', null, 'Account'),
       btn('Log out', () => RS.app.logout(), 'quiet'),
       RS.app.dev ? devSection() : null
     ]];
   }
 
-  const PANELS = { heroes: heroesPanel, summon: summonPanel, gear: gearPanel, pets: petsPanel, story: storyPanel, farm: farmPanel, raid: raidPanel, settings: settingsPanel };
+  const PANELS = { heroes: heroesPanel, gear: gearPanel, story: storyPanel, farm: farmPanel, settings: settingsPanel };
 
   function result(title, res) {
     state = {};
@@ -267,7 +234,8 @@ RS.ui = (() => {
     PANELS.result = () => [title, [
       res.damage != null ? h('p', null, `Damage dealt: ${fmt(res.damage)}${res.killed ? '. Boss defeated!' : ''}`) : null,
       h('div.row.loot', null, price('gold', res.gold), price('gem', res.gems), h('span', null, `${res.xp} XP`)),
-      res.gear ? h('p', null, 'Found ', rar(res.gear.rarity), ` ${G().gearName(res.gear)}`) : null,
+      res.gear ? h('p', null, res.gear.dismantled ? 'Auto-dismantled ' : 'Found ', rar(res.gear.rarity), ` ${G().gearName(res.gear)}`) : null,
+      res.egg || res.medals || res.tickets ? h('p', null, [res.egg && `Pet Egg ×${res.egg}`, res.medals && `Medal ×${res.medals}`, res.tickets && `Summon Ticket ×${res.tickets}`].filter(Boolean).join(' · ')) : null,
       res.levels ? h('p', null, `Account level up! Now Lv ${S().level}.`) : null,
       h('div.row', null, btn('Continue', close, 'hot'))
     ]];
@@ -326,9 +294,10 @@ RS.ui = (() => {
   function ultPopup(name, color, heroId) {
     const p = $('#popup');
     p.style.setProperty('--c', color);
-    p.replaceChildren(h('small', null, D().HEROES[heroId].name), h('strong', null, name));
+    const art = RS.sprites.el(RS.sprites.hero(heroId, 2), 3.4);
+    p.replaceChildren(art, h('div', null, h('small', null, D().HEROES[heroId].name), h('strong', null, name)));
     p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
-    clearTimeout(popTimer); popTimer = setTimeout(() => p.classList.remove('show'), 1100 / S().settings.speed);
+    clearTimeout(popTimer); popTimer = setTimeout(() => p.classList.remove('show'), 1200);
   }
   function banner(text, sub, cls) {
     const b = $('#banner');
@@ -337,6 +306,6 @@ RS.ui = (() => {
   }
   const hideBanner = () => { $('#banner').className = ''; $('#popup').classList.remove('show'); };
 
-  return { h, artChanged, headerTap, open, close, render, toast, ask, result, refreshHud, refreshSquad, ultPopup, banner, hideBanner, fmt, icon,
+  return { kit: { h, btn, icon, price, rar, elem, act, toast, ask, close, open, render, fmt, panels: PANELS, get state() { return state; } }, h, artChanged, headerTap, open, close, render, toast, ask, result, refreshHud, refreshSquad, ultPopup, banner, hideBanner, fmt, icon,
     get current() { return current; } };
 })();
