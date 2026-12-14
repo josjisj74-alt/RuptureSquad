@@ -28,6 +28,7 @@ jobs:
         run: |
           npm install
           npm run android:add || npx cap add android
+          npx -y @capacitor/assets generate --android || true
           npx cap sync android
 
       - name: Build Debug APK
