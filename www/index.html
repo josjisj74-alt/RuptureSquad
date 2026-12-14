@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120d24">
+<title>Rupture Squad</title>
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="auth">
+  <div class="authbox">
+    <div class="intro">
+      <h1>Rupture<br>Squad</h1>
+      <p>24 heroes. Ten rifts. One broken multiverse.</p>
+      <div id="authArt" aria-hidden="true"></div>
+    </div>
+    <form id="authForm" autocomplete="off">
+      <label for="username">Username</label>
+      <input id="username" maxlength="16" autocapitalize="none" spellcheck="false">
+      <label for="password">Password</label>
+      <input id="password" type="password" maxlength="64">
+      <p id="authError" role="alert"></p>
+      <div class="row"><button class="btn hot" type="submit">Log in</button><button class="btn" type="button" id="registerBtn">Register</button></div>
+      <button class="btn quiet" type="button" id="authImport">Import save (.json)</button>
+      <div id="accounts"></div>
+    </form>
+  </div>
+</div>
+
+<div id="game" hidden>
+  <header id="topbar">
+    <div class="stat level"><span>Lv <b id="lvl">1</b></span><span class="xp"><i id="xpfill"></i></span></div>
+    <div class="stat"><span class="tag">Power</span><b id="power">0</b></div>
+    <div class="stat"><span id="gemIcon"></span><b id="gems">0</b></div>
+    <div class="stat"><span id="goldIcon"></span><b id="gold">0</b></div>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="speed" aria-label="Battle speed">1×</button>
+    <button class="btn" type="button" id="auto">AUTO</button>
+    <button class="btn" type="button" data-panel="settings" aria-label="Settings">⚙</button>
+  </header>
+  <main id="arena">
+    <canvas id="stage" aria-label="Battle arena"></canvas>
+    <div id="stageLabel"></div>
+    <div id="raidHud" hidden><b id="raidInfo"></b><button class="btn" type="button" id="leaveRaid">Leave</button></div>
+    <div id="popup" aria-live="polite"></div>
+    <div id="banner"></div>
+  </main>
+  <footer id="bottombar">
+    <div id="squadbar"></div>
+    <nav>
+      <button class="btn" type="button" data-panel="heroes">Heroes</button>
+      <button class="btn" type="button" data-panel="summon">Summon</button>
+      <button class="btn" type="button" data-panel="gear">Gear</button>
+      <button class="btn" type="button" data-panel="pets">Pets</button>
+      <button class="btn" type="button" data-panel="story">Story</button>
+      <button class="btn" type="button" data-panel="farm">Farm</button>
+      <button class="btn hot" type="button" data-panel="raid">Raid Boss</button>
+    </nav>
+  </footer>
+</div>
+
+<div id="modal" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="modalTitle">
+    <div class="sheethead"><h2 id="modalTitle"></h2><button class="btn" type="button" id="closeModal" aria-label="Close">✕</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<div id="confirm" hidden></div>
+<div id="toast" role="status"></div>
+<div id="rotate"><p>Turn your phone sideways to play.</p><button class="btn" type="button" id="rotateSkip">Play in portrait</button></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/game.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/ultfx.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

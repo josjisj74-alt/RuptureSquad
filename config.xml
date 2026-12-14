@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only needed if you wrap with Cordova instead of Capacitor. -->
+<widget id="com.example.rupturesquad" version="2.1.0" xmlns="http://www.w3.org/ns/widgets">
+    <name>Rupture Squad</name>
+    <content src="index.html" />
+    <preference name="Orientation" value="landscape" />
+    <preference name="Fullscreen" value="true" />
+    <preference name="BackgroundColor" value="#ff120d24" />
+</widget>
